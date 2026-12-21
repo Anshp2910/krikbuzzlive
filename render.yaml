@@ -1,4 +1,6 @@
 services:
+  # This is a Render Blueprint — NOT a Dockerfile-based deploy.
+  # Render auto-detects services from this file when you create a Blueprint.
   - type: web
     name: krikbuzz-backend
     env: node
