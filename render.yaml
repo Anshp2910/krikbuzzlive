@@ -5,7 +5,7 @@ services:
     name: krikbuzz-backend
     env: node
     plan: free
-    runtime: nodejs
+    runtime: node
     rootDir: backend
     buildCommand: npm ci && npm run build && npx prisma generate
     startCommand: npx prisma migrate deploy && npx prisma db seed && npm start
