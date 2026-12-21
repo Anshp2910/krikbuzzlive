@@ -11,19 +11,14 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push",
-    "prisma:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test test/*.test.ts"
+    "prisma:seed": "tsx prisma/seed.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
-<<<<<<< HEAD
     "@prisma/client": "^6.19.3",
-=======
-    "@prisma/client": "^5.22.0",
->>>>>>> c25202e55a5bf813c799433c1de6278eb8b7ba05
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -34,10 +29,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-<<<<<<< HEAD
     "@prisma/prisma7": "^7.10.1",
-=======
->>>>>>> c25202e55a5bf813c799433c1de6278eb8b7ba05
     "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
@@ -46,7 +38,6 @@
     "@types/ws": "^8.18.0",
     "prisma": "^6.6.0",
     "tsx": "^4.19.3",
-    "typescript": "^5.8.2",
-    "vitest": "^5.1.2"
+    "typescript": "^5.8.2"
   }
 }
