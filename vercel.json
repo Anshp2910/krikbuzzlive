@@ -1,0 +1,12 @@
+{
+  "buildCommand": "npm run build:frontend",
+  "installCommand": "npm install",
+  "outputDirectory": "frontend/.next",
+  "redirects": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://krikbuzzlive.onrender.com/api/:path*",
+      "permanent": false
+    }
+  ]
+}
