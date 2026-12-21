@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+.env
+.env.local
+*.log
+*.tsbuildinfo
+.DS_Store
+.vscode
+
+# OS files
+Thumbs.db
