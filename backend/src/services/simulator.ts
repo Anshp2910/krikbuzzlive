@@ -544,6 +544,11 @@ export class BallSimulator {
     } catch (error) {
       if (error instanceof MatchNotFoundError) {
         console.warn(`[simulator] ${error.message}; waiting for seed.`);
+      } else if (
+        error instanceof Error &&
+        error.message.includes('Can\'t reach database server')
+      ) {
+        // Local-only noise when there is no DB; keep retrying silently.
       } else {
         console.error('[simulator] tick failed:', error);
       }

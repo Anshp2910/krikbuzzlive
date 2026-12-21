@@ -270,7 +270,13 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
         wsRef.current = null;
       }
 
-      setStatus(reconnectAttemptRef.current >= 3 ? 'OFFLINE' : 'RECONNECTING');
+      // Keep trying past 3 attempts when we have no cached match data and no
+      // first HTTP fetch succeeded yet. Otherwise, stop after 3 and surface the
+      // cached snapshot so the app does not sit on a hard OFFLINE badge.
+      const shouldStayReconnecting =
+        reconnectAttemptRef.current < 3 ||
+        match === null;
+      setStatus(shouldStayReconnecting ? 'RECONNECTING' : 'OFFLINE');
 
       const wsUrl = `${WS_URL}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
       const ws = new WebSocket(wsUrl);
@@ -333,14 +339,26 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       setStatus('OFFLINE');
     };
 
+    // If the page loads and the backend cannot be reached at all, clear the
+    // reconnect timer once so the hook does not keep firing in the background
+    // while the user is looking at the cached snapshot.
+    const handlePageUnload = () => {
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+    };
+
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('pagehide', handlePageUnload);
     connect();
 
     return () => {
       unmountedRef.current = true;
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('pagehide', handlePageUnload);
       if (reconnectTimerRef.current) {
         clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
@@ -353,8 +371,10 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
   }, [matchId, refreshMetadata]);
 
   // Persist snapshot whenever core match state updates for offline PWA resilience
+  // Also persist on first meaningful state so a cold load has something cached
+  // even if the WebSocket never connects.
   useEffect(() => {
-    if (balls.length === 0 && !scoreboard) {
+    if (balls.length === 0 && !scoreboard && match === null) {
       return;
     }
     persistSnapshot({
