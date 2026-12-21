@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
+  // Keep the default .next output so Vercel can find routes-manifest.json.
 };
 
 export default nextConfig;
