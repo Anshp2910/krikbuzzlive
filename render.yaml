@@ -26,12 +26,16 @@ services:
           name: krikbuzz-db
           property: connectionString
       - key: REDIS_URL
-        fromRedis:
+        fromService:
+          type: redis
           name: krikbuzz-redis
           property: connectionString
 
+  # Redis (Key Value) instance — defined as a service, not a top-level key
+  - type: redis
+    name: krikbuzz-redis
+    plan: free
+    ipAllowList: []
+
 databases:
   - name: krikbuzz-db
-
-redis:
-  - name: krikbuzz-redis
