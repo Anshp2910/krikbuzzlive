@@ -7,7 +7,8 @@ services:
     rootDir: backend
     buildCommand: npm ci && npm run build && npx prisma generate
     startCommand: npx prisma migrate deploy && npm run seed && npm start
-          envVars:
+    healthCheckPath: /api/health
+    envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -26,8 +27,9 @@ services:
         fromRedis:
           name: krikbuzz-redis
           property: connectionString
-    databases:
-      - name: krikbuzz-db
-        databaseType: postgres
-    redis:
-      - name: krikbuzz-redis
+
+databases:
+  - name: krikbuzz-db
+
+redis:
+  - name: krikbuzz-redis
