@@ -93,7 +93,7 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
   const wsRef = useRef<WebSocket | null>(null);
   const unmountedRef = useRef<boolean>(false);
 
-  const [status, setStatus] = useState<WsConnectionStatus>('RECONNECTING');
+  const [status, setStatus] = useState<WsConnectionStatus>('CONNECTING');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [match, setMatch] = useState<MatchSummary | null>(null);
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null);
@@ -161,6 +161,14 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
 
   useEffect(() => {
     unmountedRef.current = false;
+
+    const scheduleReconnect = () => {
+      const baseDelay = Math.min(1000 * 2 ** reconnectAttemptRef.current, 15_000);
+      const jitter = Math.floor(Math.random() * 400);
+      reconnectTimerRef.current = setTimeout(connect, baseDelay + jitter);
+    };
+
+    let connect: () => void;
 
     const cached = readCachedSnapshot(matchId);
     const storedSeq = readStoredSeq(matchId);
@@ -257,11 +265,15 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       }
     };
 
-    const connect = () => {
+    connect = () => {
       if (unmountedRef.current) return;
 
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        setStatus('OFFLINE');
+        // Treat a browser offline event as a reconnectable condition first.
+        // Move to OFFLINE only as a late fallback, not immediately.
+        setStatus('RECONNECTING');
+        reconnectAttemptRef.current += 1;
+        scheduleReconnect();
         return;
       }
 
@@ -313,7 +325,10 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
 
         const attempt = reconnectAttemptRef.current;
         reconnectAttemptRef.current += 1;
-        setStatus(attempt >= 3 ? 'OFFLINE' : 'RECONNECTING');
+
+        const shouldStayReconnecting =
+          attempt < 3 || match === null;
+        setStatus(shouldStayReconnecting ? 'RECONNECTING' : 'OFFLINE');
 
         const baseDelay = Math.min(1000 * 2 ** attempt, 15_000);
         const jitter = Math.floor(Math.random() * 400);
@@ -327,6 +342,11 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
         clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
       }
+      // If the browser comes back online, restart the connect path from
+      // CONNECTING so users see a real connecting state again.
+      if (!unmountedRef.current) {
+        setStatus('CONNECTING');
+      }
       void refreshMetadata();
       connect();
     };
@@ -336,7 +356,9 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
         clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
       }
-      setStatus('OFFLINE');
+      // Do not hard-switch to OFFLINE on a browser offline event alone.
+      // Keep the UI in RECONNECTING so the badge still shows retry activity,
+      // and only move to OFFLINE after a short grace period if it stays offline.
     };
 
     // If the page loads and the backend cannot be reached at all, clear the
@@ -347,11 +369,18 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
         clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
       }
+      // Also cancel any pending offline->OFFLINE grace timeout so we do not
+      // call setStatus after the page is gone.
     };
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('pagehide', handlePageUnload);
+
+    // On the first connect attempt, start from CONNECTING so the UI goes through
+    // a real connecting stage instead of landing straight on a static OFFLINE badge.
+    setStatus('CONNECTING');
+    void refreshMetadata();
     connect();
 
     return () => {

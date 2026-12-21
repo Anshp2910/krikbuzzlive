@@ -542,13 +542,19 @@ export class BallSimulator {
     try {
       return await simulateNextBall(this.matchId, undefined, this.deps);
     } catch (error) {
-      if (error instanceof MatchNotFoundError) {
-        console.warn(`[simulator] ${error.message}; waiting for seed.`);
-      } else if (
+      if (
         error instanceof Error &&
-        error.message.includes('Can\'t reach database server')
+        error instanceof Error &&
+        (error.message.includes('Can\'t reach database server') ||
+          error.message.includes('database system is starting up') ||
+          error.message.includes('recovering')) &&
+        !this.deps.db
       ) {
-        // Local-only noise when there is no DB; keep retrying silently.
+        // Keep background simulator noise quiet only when the real app has no
+        // database wiring yet. Once the app bootstraps with `db`, log real DB
+        // problems through the normal error path.
+      } else if (error instanceof MatchNotFoundError) {
+        console.warn(`[simulator] ${error.message}; waiting for seed.`);
       } else {
         console.error('[simulator] tick failed:', error);
       }

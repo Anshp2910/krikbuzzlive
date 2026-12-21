@@ -97,7 +97,7 @@ export interface InningsSummaryItem {
 
 export type PredictionBucketLabel = '0-5' | '6-10' | '11+';
 
-export type WsConnectionStatus = 'LIVE' | 'RECONNECTING' | 'OFFLINE';
+export type WsConnectionStatus = 'LIVE' | 'RECONNECTING' | 'OFFLINE' | 'CONNECTING';
 
 export type WsEvent =
   | {
