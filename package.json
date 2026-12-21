@@ -18,6 +18,7 @@
     "db:migrate": "npm --workspace=backend run prisma:migrate",
     "db:seed": "npm --workspace=backend run prisma:seed",
     "db:generate": "npm --workspace=backend run prisma:generate",
-    "start:backend": "npm --workspace=backend run start"
+    "start:backend": "npm --workspace=backend run start",
+    "start": "echo 'ERROR: choose start:backend or start:frontend' && exit 1"
   }
 }
