@@ -8,11 +8,18 @@ import {
   Scoreboard,
 } from '@/types/match';
 
+const DEFAULT_BACKEND_URL = 'https://krikbuzzlive.onrender.com';
+
 export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.BACKEND_URL ||
+  DEFAULT_BACKEND_URL;
 
 export const WS_URL =
-  process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:4000';
+  process.env.NEXT_PUBLIC_WS_URL ||
+  new URL(DEFAULT_BACKEND_URL).protocol.replace('http', 'ws') +
+  DEFAULT_BACKEND_URL.replace(/^https?:\/\//, '');
+
 
 export class ApiError extends Error {
   constructor(
