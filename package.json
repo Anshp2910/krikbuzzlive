@@ -17,6 +17,7 @@
     "db:down": "docker compose down",
     "db:migrate": "npm --workspace=backend run prisma:migrate",
     "db:seed": "npm --workspace=backend run prisma:seed",
-    "db:generate": "npm --workspace=backend run prisma:generate"
+    "db:generate": "npm --workspace=backend run prisma:generate",
+    "start:backend": "npm --workspace=backend run start"
   }
 }
