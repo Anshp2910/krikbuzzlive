@@ -1,9 +1,7 @@
 import { Server as HttpServer } from 'http';
 import { Ball, PrismaClient } from '@prisma/client';
-import type Redis from 'ioredis';
 import { WebSocket, WebSocketServer } from 'ws';
 import { prisma as defaultPrisma } from '../lib/prisma';
-import { redisPub as defaultRedisPub, redisSub as defaultRedisSub } from '../lib/redis';
 import { calculateScoreboard, Scoreboard } from './scoreboard';
 import { LeaderboardEntry } from './predictions';
 
@@ -85,8 +83,6 @@ export type WsHubDb = {
 
 export interface WsHubDependencies {
   db?: WsHubDb;
-  pub?: Pick<Redis, 'status' | 'publish'>;
-  sub?: Pick<Redis, 'status' | 'psubscribe' | 'on' | 'off'>;
 }
 
 export function matchEventsChannel(matchId: string): string {
@@ -98,28 +94,7 @@ export class ReplaySafeWsHub {
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private clientsByMatch = new Map<string, Set<ClientState>>();
   private readonly db: WsHubDb;
-  private readonly pub: Pick<Redis, 'status' | 'publish'>;
-  private readonly sub: Pick<Redis, 'status' | 'psubscribe' | 'on' | 'off'>;
   private subInitialized = false;
-
-  private readonly handlePMessage = (
-    _pattern: string,
-    _channel: string,
-    rawMessage: string,
-  ) => {
-    try {
-      const event = JSON.parse(rawMessage) as HubEvent;
-      this.dispatchToLocalClients(event, rawMessage);
-    } catch (error) {
-      console.error('[wsHub] failed to parse pub/sub payload:', error);
-    }
-  };
-
-  constructor(deps: WsHubDependencies = {}) {
-    this.db = deps.db ?? defaultPrisma;
-    this.pub = deps.pub ?? defaultRedisPub;
-    this.sub = deps.sub ?? defaultRedisSub;
-  }
 
   attach(server: HttpServer): WebSocketServer {
     if (this.wss) {
@@ -130,8 +105,6 @@ export class ReplaySafeWsHub {
     this.wss = wss;
 
     wss.on('connection', (ws, req) => {
-      // Allow all WebSocket connections - Railway/Render handle TLS termination
-      // Origin checking is handled by the Express CORS middleware
       void this.handleConnection(ws, req.url ?? '/ws');
     });
 
@@ -160,24 +133,6 @@ export class ReplaySafeWsHub {
     return wss;
   }
 
-  async initPubSub(): Promise<void> {
-    if (this.subInitialized) {
-      return;
-    }
-    this.sub.on('pmessage', this.handlePMessage);
-    this.subInitialized = true;
-
-    if (this.sub.status === 'ready' || this.sub.status === 'connect') {
-      await this.sub.psubscribe(CHANNEL_PATTERN);
-    } else {
-      this.sub.on('ready', () => {
-        void this.sub.psubscribe(CHANNEL_PATTERN).catch((err) => {
-          console.warn('[wsHub] psubscribe failed:', err);
-        });
-      });
-    }
-  }
-
   async publishBall(
     matchId: string,
     ball: Ball,
@@ -190,7 +145,7 @@ export class ReplaySafeWsHub {
       ball,
       scoreboard,
     };
-    await this.publishEvent(event);
+    this.dispatchToLocalClients(event);
   }
 
   async publishChat(
@@ -202,7 +157,7 @@ export class ReplaySafeWsHub {
       matchId,
       message,
     };
-    await this.publishEvent(event);
+    this.dispatchToLocalClients(event);
   }
 
   async publishMatchReset(matchId: string): Promise<void> {
@@ -210,7 +165,7 @@ export class ReplaySafeWsHub {
       type: 'match_reset',
       matchId,
     };
-    await this.publishEvent(event);
+    this.dispatchToLocalClients(event);
   }
 
   async publishLeaderboardUpdate(
@@ -222,7 +177,7 @@ export class ReplaySafeWsHub {
       matchId,
       leaderboard,
     };
-    await this.publishEvent(event);
+    this.dispatchToLocalClients(event);
   }
 
   async publishCommentaryUpdate(
@@ -236,7 +191,7 @@ export class ReplaySafeWsHub {
       seq,
       commentary,
     };
-    await this.publishEvent(event);
+    this.dispatchToLocalClients(event);
   }
 
   async publishInningsSummary(
@@ -250,20 +205,7 @@ export class ReplaySafeWsHub {
       innings,
       summary,
     };
-    await this.publishEvent(event);
-  }
-
-  async publishEvent(event: HubEvent): Promise<void> {
-    const serialized = JSON.stringify(event);
-    const channel = matchEventsChannel(event.matchId);
-
-    if (this.pub.status === 'ready' && this.sub.status === 'ready') {
-      await this.pub.publish(channel, serialized);
-      return;
-    }
-
-    // Fallback when Redis is not connected (e.g., isolated tests or degraded local startup).
-    this.dispatchToLocalClients(event, serialized);
+    this.dispatchToLocalClients(event);
   }
 
   dispatchToLocalClients(event: HubEvent, preSerialized?: string): void {
@@ -421,10 +363,6 @@ export class ReplaySafeWsHub {
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
-    }
-    if (this.subInitialized) {
-      this.sub.off('pmessage', this.handlePMessage);
-      this.subInitialized = false;
     }
     if (this.wss) {
       for (const clients of this.clientsByMatch.values()) {
