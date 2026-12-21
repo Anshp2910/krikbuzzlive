@@ -1,7 +1,5 @@
-import { env } from '../config/env';
-
 export function validateDatabaseUrl(): string {
-  const url = env.DATABASE_URL;
+  const url = process.env.DATABASE_URL;
 
   if (!url || typeof url !== 'string') {
     throw new Error(

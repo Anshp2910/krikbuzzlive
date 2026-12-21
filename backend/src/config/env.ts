@@ -1,11 +1,11 @@
 import 'dotenv/config';
 
-function requireEnv(name: string, fallback?: string): string {
+function requireEnv(name: string, fallback?: string, required = true): string | undefined {
   const value = process.env[name] ?? fallback;
-  if (!value) {
+  if (required && !value) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
-  return value;
+  return value ?? undefined;
 }
 
 function optionalEnv(name: string, fallback?: string): string {
@@ -15,9 +15,6 @@ function optionalEnv(name: string, fallback?: string): string {
 export const env = {
   PORT: Number(process.env.PORT ?? 4000),
   NODE_ENV: process.env.NODE_ENV ?? 'development',
-  // DATABASE_URL is required so the backend fails fast with a clear message in
-  // production rather than defaulting to a local, unreachable Postgres endpoint.
-  DATABASE_URL: requireEnv('DATABASE_URL'),
   REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
   JWT_SECRET: requireEnv('JWT_SECRET', 'krikbuzz-dev-secret-change-in-production'),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? '7d',
