@@ -18,6 +18,6 @@ export const env = {
   REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
   JWT_SECRET: requireEnv('JWT_SECRET', 'krikbuzz-dev-secret-change-in-production'),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? '7d',
-  CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+  CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'https://krikbuzzlive.onrender.com',
   GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? '',
 };
