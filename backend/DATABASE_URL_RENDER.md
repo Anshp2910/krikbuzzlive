@@ -7,7 +7,7 @@ Fix: use the Supabase shared pooler, transaction mode.
 ## Connection string to set on Render
 
 ```
-postgresql://postgres.qrxmqlnurmjiziydpgde:ANSHPATEL%402910@aws-0-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require
+postgresql://postgres.qrxmqlnurmjiziydpgde:ANSHPATEL%402910@aws-0-us-west-2.pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require
 ```
 
 ## Validate your current string first
@@ -19,12 +19,12 @@ postgresql://postgres.qrxmqlnurmjiziydpgde:ANSHPATEL%402910@aws-0-us-east-1.pool
 
 You must change all three: username, port, and host.
 
-## If your Supabase project is not in us-east-1
+## Region used here
 
-Replace the host substring `aws-0-us-east-1.pooler.supabase.com` with the host shown in:
-Supabase Dashboard → Project `qrxmqlnurmjiziydpgde` → Database → Connect → Transaction mode.
+Supabase region: Oregon (US West) → `us-west-2`.
+Pooler host used: `aws-0-us-west-2.pooler.supabase.com`.
 
-The host will look like `aws-0-<region>.pooler.supabase.com` or `aws-1-<region>.pooler.supabase.com`.
+If your dashboard shows `aws-1-us-west-2.pooler.supabase.com`, use that host instead.
 
 ## Notes
 
