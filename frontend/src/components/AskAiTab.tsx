@@ -147,8 +147,8 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
   };
 
   return (
-    <div className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/80">
-      <div className="border-b border-slate-800 px-4 py-3">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/85 shadow-lg shadow-black/30 overflow-hidden">
+      <div className="media-card assistant relative border-b border-slate-800 px-4 py-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-emerald-400" aria-hidden="true" />
           <h2 className="text-sm font-bold text-white">Ask the Match (AI)</h2>
@@ -191,7 +191,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
               }`}
             >
               <div
-                className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-sm ${
+                className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed sm:text-sm shadow-sm ${
                   item.role === 'user'
                     ? 'rounded-br-sm border border-emerald-500/30 bg-emerald-500/15 text-emerald-50'
                     : 'rounded-bl-sm border border-slate-800 bg-slate-950 text-slate-100'
@@ -205,7 +205,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
 
         {loading && (
           <div className="flex justify-start" aria-label="AI thinking">
-            <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-xs text-slate-400">
+            <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-950/95 px-4 py-3 text-xs text-slate-400 shadow-sm">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" />
               Checking live match record...
             </div>
@@ -255,7 +255,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           }
           aria-label={listening ? 'Stop voice input' : 'Start voice input'}
           aria-pressed={listening}
-          className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 ${
+          className={`ml-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 shadow-sm ${
             listening
               ? 'border-rose-500/60 bg-rose-500/20 text-rose-300 animate-pulse'
               : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'

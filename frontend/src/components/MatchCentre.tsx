@@ -112,7 +112,7 @@ export function MatchCentre() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="broadcast-frame min-h-screen text-slate-100">
       <ScoreboardCard
         status={status}
         isLoading={isLoading}
@@ -128,13 +128,13 @@ export function MatchCentre() {
         simulating={simulating}
       />
 
-      <main className="mx-auto max-w-2xl px-3.5 pb-12 pt-3.5 sm:px-5">
+      <main className="mx-auto max-w-2xl px-3.5 pb-12 pt-3.5 sm:px-5 text-sm">
         {/* Accessible Tab Navigation */}
         <nav aria-label="Match centre sections" className="mb-3.5">
           <div
             role="tablist"
             aria-label="Match centre views"
-            className="grid grid-cols-4 gap-1 rounded-2xl border border-slate-800 bg-slate-900/90 p-1"
+            className="grid grid-cols-4 gap-1.5 rounded-2xl border border-slate-800/95 bg-slate-900/90 p-1.5 shadow-lg shadow-black/25"
           >
             {TABS.map((tab, index) => {
               const Icon = tab.icon;
@@ -150,10 +150,10 @@ export function MatchCentre() {
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                  className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/70 ${
                     isSelected
-                      ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
+                      ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25 ring-1 ring-emerald-500/30'
+                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -182,7 +182,11 @@ export function MatchCentre() {
           aria-labelledby="tab-feed"
           hidden={activeTab !== 'feed'}
         >
-          {activeTab === 'feed' && <FeedTab balls={balls} isLoading={isLoading} />}
+          {activeTab === 'feed' && (
+            <div className="media-card user relative">
+              <FeedTab balls={balls} isLoading={isLoading} />
+            </div>
+          )}
         </div>
 
         <div
@@ -192,15 +196,17 @@ export function MatchCentre() {
           hidden={activeTab !== 'predict'}
         >
           {activeTab === 'predict' && (
-            <PredictTab
-              matchId={matchId}
-              match={match}
-              scoreboard={scoreboard}
-              balls={balls}
-              leaderboard={leaderboard}
-              auth={auth}
-              onRequireAuth={() => setAuthModalOpen(true)}
-            />
+            <div className="media-card assistant relative">
+              <PredictTab
+                matchId={matchId}
+                match={match}
+                scoreboard={scoreboard}
+                balls={balls}
+                leaderboard={leaderboard}
+                auth={auth}
+                onRequireAuth={() => setAuthModalOpen(true)}
+              />
+            </div>
           )}
         </div>
 
@@ -211,13 +217,15 @@ export function MatchCentre() {
           hidden={activeTab !== 'chat'}
         >
           {activeTab === 'chat' && (
-            <ChatTab
-              matchId={matchId}
-              messages={chatMessages}
-              auth={auth}
-              onRequireAuth={() => setAuthModalOpen(true)}
-              onMessageSent={appendLocalChatMessage}
-            />
+            <div className="media-card user relative">
+              <ChatTab
+                matchId={matchId}
+                messages={chatMessages}
+                auth={auth}
+                onRequireAuth={() => setAuthModalOpen(true)}
+                onMessageSent={appendLocalChatMessage}
+              />
+            </div>
           )}
         </div>
 
@@ -227,7 +235,11 @@ export function MatchCentre() {
           aria-labelledby="tab-ask"
           hidden={activeTab !== 'ask'}
         >
-          {activeTab === 'ask' && <AskAiTab matchId={matchId} />}
+          {activeTab === 'ask' && (
+            <div className="media-card assistant relative">
+              <AskAiTab matchId={matchId} />
+            </div>
+          )}
         </div>
       </main>
 

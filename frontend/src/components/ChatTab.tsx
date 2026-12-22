@@ -95,10 +95,10 @@ export function ChatTab({
   };
 
   return (
-    <div className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/80">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/85 shadow-lg shadow-black/30 overflow-hidden">
       {/* Message List */}
       <div
-        className="h-[380px] space-y-2.5 overflow-y-auto p-3.5"
+        className="h-[380px] media-card user relative flex flex-col p-3.5"
         aria-label="Live fan chat messages"
       >
         {messages.length === 0 ? (
@@ -120,10 +120,10 @@ export function ChatTab({
                 className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
+                  className={`rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
                     isMine
-                      ? 'rounded-br-sm border border-emerald-500/30 bg-emerald-500/15 text-emerald-50'
-                      : 'rounded-bl-sm border border-slate-800 bg-slate-950/80 text-slate-100'
+                      ? 'max-w-[82%] rounded-br-sm border border-emerald-500/30 bg-emerald-500/15 text-emerald-50'
+                      : 'max-w-[82%] rounded-bl-sm border border-slate-800 bg-slate-950/90 text-slate-100'
                   }`}
                 >
                   <div className="mb-0.5 flex items-center gap-2 text-[10px]">
@@ -156,10 +156,10 @@ export function ChatTab({
       {toast && (
         <div
           role="alert"
-          className={`mx-3.5 mb-2 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+          className={`mx-3.5 mb-2 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs shadow-lg ${
             toast.kind === 'rate_limit'
-              ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-              : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+              ? 'border-amber-500/40 bg-amber-900/30 text-amber-200'
+              : 'border-rose-500/40 bg-rose-900/30 text-rose-200'
           }`}
         >
           {toast.kind === 'rate_limit' ? (
@@ -179,7 +179,7 @@ export function ChatTab({
       {/* Composer */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-slate-800 p-3"
+        className="flex items-center gap-2 border-t border-slate-800 px-3.5 py-3"
       >
         {auth ? (
           <>
@@ -193,7 +193,7 @@ export function ChatTab({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Say something about the over..."
-              className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
             />
             <button
               type="submit"

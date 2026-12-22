@@ -91,14 +91,20 @@ export function FeedTab({ balls, isLoading }: FeedTabProps) {
     <div className="space-y-2.5" aria-label="Ball by ball commentary feed">
       {orderedBalls.map((ball) => {
         const badge = getRunBadge(ball);
+        const variant =
+          ball.isWicket
+            ? 'user'
+            : ball.runs >= 4
+              ? 'assistant'
+              : 'user';
         return (
           <article
             key={ball.seq}
-            className={`rounded-2xl border p-3.5 transition ${
+            className={`media-card ${variant} relative h-full rounded-2xl border p-3.5 transition ${
               ball.isWicket
-                ? 'border-amber-500/40 bg-amber-950/15'
+                ? 'border-amber-500/40 bg-amber-950/15 shadow-sm shadow-amber-500/20'
                 : ball.runs >= 4
-                  ? 'border-emerald-500/30 bg-emerald-950/15'
+                  ? 'border-emerald-500/40 bg-emerald-950/15 shadow-sm shadow-emerald-500/20'
                   : 'border-slate-800/90 bg-slate-900/70'
             }`}
           >
@@ -136,7 +142,13 @@ export function FeedTab({ balls, isLoading }: FeedTabProps) {
 
               <span
                 aria-label={`Result: ${badge.text}`}
-                className={`inline-flex h-9 min-w-[36px] shrink-0 items-center justify-center rounded-xl border px-2 text-sm font-bold tabular-nums ${badge.classes}`}
+                className={`inline-flex h-9 w-11 shrink-0 items-center justify-center rounded-xl border px-2 text-sm font-bold tabular-nums shadow-sm ${
+                  ball.isWicket
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-200'
+                    : ball.runs >= 4
+                      ? 'bg-emerald-500/25 border-emerald-400/60 text-emerald-200'
+                      : 'bg-slate-800 border-slate-700 text-slate-200'
+                }`}
               >
                 {badge.text}
               </span>

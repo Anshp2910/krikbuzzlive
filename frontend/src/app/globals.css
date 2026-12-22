@@ -2,9 +2,113 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-deep: #020617;
+  --bg-surface: #0f172a;
+  --bg-card: #0b1120;
+  --line: #1e293b;
+  --line-strong: #334155;
+  --text-primary: #f1f5f9;
+  --text-dim: #94a3b8;
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.15);
+  --radius-card: 20px;
+  --shadow-card: 0 20px 40px -12px rgba(0, 0, 0, 0.6), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 24px 48px -12px rgba(0, 0, 0, 0.8);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background-color: #020617;
-  color: #f1f5f9;
+  background-color: var(--bg-deep);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Broadcast frame: subtle top scan-line + stable depth anchor */
+.broadcast-frame {
+  position: relative;
+}
+
+.broadcast-frame::before,
+.broadcast-frame::after {
+  position: absolute;
+  left: 0;
+  right: 0;
+  content: '';
+}
+
+.broadcast-frame::before {
+  top: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(16, 185, 129, 0.55),
+    transparent
+  );
+  animation: scanline 6s linear infinite;
+  z-index: 2;
+}
+
+@keyframes scanline {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Subtle grain + gradient on surface cards for a broadcast panel feel */
+.broadcast-card {
+  background:
+    radial-gradient(
+      ellipse at top left,
+      rgba(255, 255, 255, 0.04),
+      transparent 60%
+    ),
+    linear-gradient(
+      to bottom right,
+      var(--bg-card),
+      var(--bg-surface)
+    );
+}
+
+/* Right-edge accent slice used by feed, chat, ask-ai cards */
+.media-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 20px 0 0 20px;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.9), rgba(16, 185, 129, 0.15));
+  transition: opacity 200ms ease;
+}
+
+.media-card.user::before {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 185, 129, 0.95),
+    rgba(16, 185, 129, 0.15)
+  );
+}
+
+.media-card.assistant::before {
+  background: linear-gradient(
+    180deg,
+    rgba(148, 163, 184, 0.55),
+    rgba(148, 163, 184, 0.1)
+  );
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -14,4 +118,62 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Focus ring that matches the accent */
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(2, 6, 23, 0.95), 0 0 0 3px var(--accent);
+}
+
+/* Number transitions for scoreboard figures */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skeleton shimmer for loading states */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--line) 0%,
+    #273449 40%,
+    var(--line) 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+/* Space-bar style runner highlight */
+.run-highlight {
+  background: radial-gradient(
+    circle at top right,
+    rgba(16, 185, 129, 0.12),
+    transparent 60%
+  );
+}
+
+/* Disable shimmer while reduced motion is preferred */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: var(--line);
+  }
+
+  .broadcast-frame::before {
+    animation: none;
+  }
+
+  * {
+    transition: none !important;
+  }
 }

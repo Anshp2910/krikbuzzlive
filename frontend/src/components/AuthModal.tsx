@@ -74,10 +74,11 @@ export function AuthModal({
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
-      <div className="w-full max-w-md rounded-t-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl sm:rounded-2xl">
-        <div className="mb-5 flex items-center justify-between">
+      <div className="relative w-full max-w-md rounded-t-2xl border border-slate-800/90 bg-slate-900/95 p-6 shadow-2xl shadow-black/40 overflow-hidden sm:rounded-2xl">
+        <div className="absolute top-0 inset-x-0 h-14 bg-gradient-to-b from-emerald-500/10 to-transparent" />
+        <div className="relative mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 shadow-sm shadow-emerald-500/10">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
@@ -100,7 +101,7 @@ export function AuthModal({
         </div>
 
         <div
-          className="mb-5 grid grid-cols-2 rounded-xl border border-slate-800 bg-slate-950 p-1"
+          className="mb-5 grid grid-cols-2 rounded-xl border border-slate-800/95 bg-slate-950/90 p-1 shadow-sm"
           role="tablist"
           aria-label="Authentication mode"
         >
@@ -112,9 +113,9 @@ export function AuthModal({
               setMode('login');
               setError(null);
             }}
-            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+            className={`relative rounded-lg py-1.5 text-xs font-semibold transition-colors duration-200 ${
               mode === 'login'
-                ? 'bg-emerald-500 text-slate-950'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -128,9 +129,9 @@ export function AuthModal({
               setMode('signup');
               setError(null);
             }}
-            className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+            className={`relative rounded-lg py-1.5 text-xs font-semibold transition-colors duration-200 ${
               mode === 'signup'
-                ? 'bg-emerald-500 text-slate-950'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -168,7 +169,7 @@ export function AuthModal({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Virat Fan"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full rounded-xl border border-slate-700/80 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
                 />
               </div>
             </div>
@@ -193,7 +194,7 @@ export function AuthModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="fan@krikbuzz.live"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full rounded-xl border border-slate-700/80 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
               />
             </div>
           </div>
@@ -218,7 +219,7 @@ export function AuthModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full rounded-xl border border-slate-700/80 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
               />
             </div>
           </div>
@@ -226,7 +227,7 @@ export function AuthModal({
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 transition-colors duration-200 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60 shadow-lg shadow-emerald-500/30"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {mode === 'login' ? 'Log In' : 'Create Account'}
@@ -234,7 +235,7 @@ export function AuthModal({
         </form>
 
         {mode === 'login' && (
-          <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-400">
+          <div className="mt-4 rounded-xl border border-slate-800/90 bg-slate-950/80 p-3.5 text-[11px] text-slate-400 shadow-inner">
             <span className="font-semibold text-slate-300">Demo credentials:</span>{' '}
             Fan <code className="text-emerald-300">fan@krikbuzz.live / fan123</code> ·
             Admin <code className="text-amber-300">admin@krikbuzz.live / admin123</code>
