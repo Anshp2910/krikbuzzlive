@@ -4,10 +4,12 @@ import { createApp } from './app';
 import { wsHub } from './services/wsHub';
 import { demoSimulator } from './services/simulator';
 import { validateDatabaseUrl } from './lib/db';
-import { disconnectMongoDB } from './db/mongodb';
+import { connectMongoDB, disconnectMongoDB } from './db/mongodb';
 
 async function bootstrap() {
   validateDatabaseUrl();
+
+  await connectMongoDB();
 
   const app = createApp();
   const server = http.createServer(app);

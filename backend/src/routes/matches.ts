@@ -505,4 +505,3 @@ export function createMatchesRouter(
   return router;
 }
 
-export const matchesRouter = createMatchesRouter(getDb());
