@@ -320,7 +320,7 @@ export async function simulateNextBall(
       const predictionColl = db.collection<PredictionDocument>('predictions');
 
       const match = await matchColl.findOne(
-        { _id: new ObjectId(matchId) },
+        { slug: matchId },
         { session },
       );
       if (!match) {
@@ -364,7 +364,7 @@ export async function simulateNextBall(
           didReset = true;
         } else {
           await matchColl.updateOne(
-            { _id: new ObjectId(matchId) },
+            { slug: matchId },
             { $set: { status: 'COMPLETED' } },
             { session },
           );
@@ -412,7 +412,7 @@ export async function simulateNextBall(
       const nextSeq = currentSeq + 1;
 
       const updatedMatch = await matchColl.findOneAndUpdate(
-        { _id: new ObjectId(matchId) },
+        { slug: matchId },
         {
           $set: {
             currentSeq: nextSeq,

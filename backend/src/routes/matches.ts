@@ -103,6 +103,7 @@ export interface MatchDocument {
   currentSeq: number;
   oversLimit: number;
   createdAt: Date;
+  slug?: string;
 }
 
 export interface BallDocument {
@@ -177,12 +178,12 @@ export function createMatchesRouter(
         const matchDoc = match as unknown as MatchDocument;
         const balls = (async () => {
           return await matchesDb.ball
-            .find({ matchId: matchDoc._id.toHexString() })
+            .find({ matchId: matchDoc.slug ?? matchDoc._id.toHexString() })
             .sort({ seq: 1 })
             .toArray();
         })();
         return {
-          id: matchDoc._id.toHexString(),
+          id: matchDoc.slug ?? matchDoc._id.toHexString(),
           teamA: matchDoc.teamA,
           teamB: matchDoc.teamB,
           status: matchDoc.status,
@@ -214,7 +215,7 @@ export function createMatchesRouter(
     }
 
     try {
-      const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
+      const match = await matchesDb.match.findOne({ slug: matchId });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
         return;
