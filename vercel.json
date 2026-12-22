@@ -1,6 +1,6 @@
 {
-  "buildCommand": "npm run build:frontend",
-  "installCommand": "npm install",
+  "buildCommand": "npm install --no-optional && npm run build:frontend",
+  "installCommand": "npm install --no-optional",
   "outputDirectory": "frontend/.next",
   "redirects": [
     {
