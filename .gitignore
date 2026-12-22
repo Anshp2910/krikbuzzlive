@@ -11,7 +11,3 @@ dist
 # OS files
 Thumbs.db
 
-# Generated Prisma client and Windows query engine binary are committed so the
-# backend build can resolve them without a separate postinstall step on Windows.
-# Keep them tracked on main only; do not add other platforms' engine binaries.
-backend/src/generated/prisma/
