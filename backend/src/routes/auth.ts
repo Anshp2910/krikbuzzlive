@@ -139,4 +139,3 @@ export function createAuthRouter(db: Db): Router {
   return router;
 }
 
-export const authRouter = createAuthRouter(getDb());
