@@ -10,6 +10,16 @@ Fix: use the Supabase shared pooler, transaction mode.
 postgresql://postgres.phkkxrfrrcuatknucajl:ANSHPATEL%402910@aws-0-us-west-2.pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require
 ```
 
+### Also try the direct host on port 5432
+
+If the pooler string above is rejected by Supabase, try this direct string instead:
+
+```
+postgresql://postgres:ANSHPATEL%402910@db.phkkxrfrrcuatknucajl.supabase.co:5432/postgres?sslmode=require
+```
+
+The direct host uses username `postgres`, not `postgres.phkkxrfrrcuatknucajl`.
+
 ## If this string gives `tenant/user ... not found`
 
 Use the Supabase direct connection host with port `5432` and `sslmode=require`. On the free plan, the direct host is IPv6-only, but Render needs IPv4. If you do not have the IPv4 add-on, the direct host will still fail from Render.
