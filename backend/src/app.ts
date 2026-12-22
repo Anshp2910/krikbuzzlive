@@ -4,7 +4,7 @@ import { env } from './config/env';
 import { healthRouter } from './routes/health';
 import { createAuthRouter } from './routes/auth';
 import { createMatchesRouter } from './routes/matches';
-import { prisma } from './lib/prisma';
+import { getDb } from './db/mongodb';
 
 export function createApp() {
   const app = express();
@@ -40,8 +40,8 @@ export function createApp() {
   app.use(express.json());
 
   app.use('/api/health', healthRouter);
-  app.use('/api/auth', createAuthRouter(prisma));
-  app.use('/api/matches', createMatchesRouter(prisma));
+  app.use('/api/auth', createAuthRouter(getDb()));
+  app.use('/api/matches', createMatchesRouter(getDb()));
 
   return app;
 }

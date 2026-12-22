@@ -21,5 +21,5 @@ export const env = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? '7d',
   CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'https://krikbuzzlive.onrender.com',
   GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? 'Qualitative response.',
-  DATABASE_TARGET: process.env.DATABASE_TARGET ?? 'prosql',
+  DATABASE_TARGET: process.env.DATABASE_TARGET ?? 'mongodb',
 };

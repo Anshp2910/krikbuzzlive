@@ -1,7 +1,6 @@
-import { PredictionBucket, Prisma, PrismaClient } from '@prisma/client';
-
+// Prediction bucket types - using strings directly instead of Prisma enums
+export type PredictionBucket = 'ZERO_TO_FIVE' | 'SIX_TO_TEN' | 'ELEVEN_PLUS';
 export type BucketLabel = '0-5' | '6-10' | '11+';
-
 export interface LeaderboardEntry {
   userId: string;
   name: string;
@@ -10,21 +9,21 @@ export interface LeaderboardEntry {
 }
 
 const LABEL_TO_BUCKET: Record<BucketLabel, PredictionBucket> = {
-  '0-5': PredictionBucket.ZERO_TO_FIVE,
-  '6-10': PredictionBucket.SIX_TO_TEN,
-  '11+': PredictionBucket.ELEVEN_PLUS,
+  '0-5': 'ZERO_TO_FIVE',
+  '6-10': 'SIX_TO_TEN',
+  '11+': 'ELEVEN_PLUS',
 };
 
 const BUCKET_TO_LABEL: Record<PredictionBucket, BucketLabel> = {
-  [PredictionBucket.ZERO_TO_FIVE]: '0-5',
-  [PredictionBucket.SIX_TO_TEN]: '6-10',
-  [PredictionBucket.ELEVEN_PLUS]: '11+',
+  ZERO_TO_FIVE: '0-5',
+  SIX_TO_TEN: '6-10',
+  ELEVEN_PLUS: '11+',
 };
 
 const BUCKET_ORDER: Record<PredictionBucket, number> = {
-  [PredictionBucket.ZERO_TO_FIVE]: 0,
-  [PredictionBucket.SIX_TO_TEN]: 1,
-  [PredictionBucket.ELEVEN_PLUS]: 2,
+  ZERO_TO_FIVE: 0,
+  SIX_TO_TEN: 1,
+  ELEVEN_PLUS: 2,
 };
 
 export function parsePredictionBucket(value: unknown): PredictionBucket | null {
@@ -40,12 +39,12 @@ export function formatPredictionBucket(bucket: PredictionBucket): BucketLabel {
 
 export function determineRunsBucket(overRuns: number): PredictionBucket {
   if (overRuns <= 5) {
-    return PredictionBucket.ZERO_TO_FIVE;
+    return 'ZERO_TO_FIVE';
   }
   if (overRuns <= 10) {
-    return PredictionBucket.SIX_TO_TEN;
+    return 'SIX_TO_TEN';
   }
-  return PredictionBucket.ELEVEN_PLUS;
+  return 'ELEVEN_PLUS';
 }
 
 export function scorePredictionBucket(
@@ -62,16 +61,18 @@ export function scorePredictionBucket(
   return 0;
 }
 
-export type PredictionQueryClient = {
-  prediction: Pick<PrismaClient['prediction'], 'findMany'>;
-};
+import { ObjectId, Collection } from 'mongodb';
+import { BallDocument, MatchDocument, PredictionDocument } from '../routes/matches';
 
-export type PredictionScoringTx = {
-  prediction: Pick<Prisma.TransactionClient['prediction'], 'updateMany' | 'findMany'>;
+export type PredictionCollection = Collection<PredictionDocument>;
+
+export type PredictionDb = {
+  predictionCollection: PredictionCollection;
+  session?: import('mongodb').ClientSession;
 };
 
 export async function scoreOverPredictions(
-  tx: PredictionScoringTx,
+  db: PredictionDb,
   matchId: string,
   innings: number,
   over: number,
@@ -80,42 +81,42 @@ export async function scoreOverPredictions(
   const actualBucket = determineRunsBucket(overRuns);
   let updatedCount = 0;
 
-  for (const predictedBucket of Object.values(PredictionBucket)) {
+  const { predictionCollection, session } = db;
+
+  for (const predictedBucket of [ 'ZERO_TO_FIVE', 'SIX_TO_TEN', 'ELEVEN_PLUS' ] as PredictionBucket[]) {
     const points = scorePredictionBucket(predictedBucket, actualBucket);
-    const res = await tx.prediction.updateMany({
-      where: {
+    const res = await predictionCollection.updateMany(
+      {
         matchId,
         innings,
         over,
         bucket: predictedBucket,
+        pointsAwarded: null,
       },
-      data: {
-        pointsAwarded: points,
+      {
+        $set: { pointsAwarded: points },
       },
-    });
-    updatedCount += res.count;
+      { session },
+    );
+    updatedCount += res.modifiedCount;
   }
 
   return { actualBucket, updatedCount };
 }
 
 export async function getMatchLeaderboard(
-  db: PredictionQueryClient,
+  db: PredictionDb,
   matchId: string,
   limit: number = 20,
 ): Promise<LeaderboardEntry[]> {
-  const rows = await db.prediction.findMany({
-    where: { matchId },
-    select: {
-      userId: true,
-      pointsAwarded: true,
-      user: {
-        select: {
-          name: true,
-        },
-      },
-    },
-  });
+  const { predictionCollection, session } = db;
+
+  const rows = await predictionCollection
+    .find(
+      { matchId, pointsAwarded: { $ne: null } },
+      { session }
+    )
+    .toArray();
 
   const totals = new Map<string, LeaderboardEntry>();
 
@@ -124,7 +125,7 @@ export async function getMatchLeaderboard(
     if (!entry) {
       entry = {
         userId: row.userId,
-        name: row.user.name,
+        name: 'anonymous',
         totalPoints: 0,
         exactHits: 0,
       };

@@ -1,9 +1,11 @@
 import { GoogleGenAI } from '@google/genai';
-import { Ball, ExtraType, Match, PrismaClient } from '@prisma/client';
+import { ObjectId } from 'mongodb';
+import { ExtraType } from './scoreboard';
 import { env } from '../config/env';
-import { prisma as defaultPrisma } from '../lib/prisma';
-import { calculateScoreboard, InningsScoreboard } from './scoreboard';
+import { getDb } from '../db/mongodb';
+import { calculateScoreboard, InningsScoreboard, ScoreboardBallInput } from './scoreboard';
 import { ReplaySafeWsHub, wsHub as defaultWsHub } from './wsHub';
+import { BallDocument, MatchDocument } from '../routes/matches';
 
 export const GEMINI_MODEL = 'gemini-2.5-flash';
 
@@ -26,11 +28,8 @@ export interface GenAiModelClient {
 }
 
 export interface AiServiceDb {
-  match: Pick<PrismaClient['match'], 'findUnique'>;
-  ball: {
-    findMany: PrismaClient['ball']['findMany'];
-    update: PrismaClient['ball']['update'];
-  };
+  matchCollection: import('mongodb').Collection<MatchDocument>;
+  ballCollection: import('mongodb').Collection<BallDocument>;
 }
 
 export interface AiServiceDependencies {
@@ -44,23 +43,31 @@ export interface AiServiceDependencies {
   timeoutMs?: number;
 }
 
-export type BallCommentaryInput = Pick<
-  Ball,
-  | 'id'
-  | 'matchId'
-  | 'seq'
-  | 'innings'
-  | 'over'
-  | 'ballInOver'
-  | 'runs'
-  | 'extras'
-  | 'extraType'
-  | 'isLegal'
-  | 'isWicket'
-  | 'wicketType'
-  | 'striker'
-  | 'bowler'
->;
+export type BallCommentaryInput = ScoreboardBallInput & {
+  id: string;
+  matchId: string;
+};
+
+function isBallCommentaryInput(ball: unknown): ball is BallCommentaryInput {
+  if (typeof ball !== 'object' || ball === null) return false;
+  const b = ball as Record<string, unknown>;
+  return (
+    typeof b.id === 'string' &&
+    typeof b.matchId === 'string' &&
+    typeof b.seq === 'number' &&
+    typeof b.innings === 'number' &&
+    typeof b.over === 'number' &&
+    typeof b.ballInOver === 'number' &&
+    typeof b.runs === 'number' &&
+    typeof b.extras === 'number' &&
+    typeof b.extraType === 'string' &&
+    typeof b.isLegal === 'boolean' &&
+    typeof b.isWicket === 'boolean' &&
+    (b.wicketType === null || typeof b.wicketType === 'string') &&
+    typeof b.striker === 'string' &&
+    typeof b.bowler === 'string'
+  );
+}
 
 export function buildFallbackBallCommentary(ball: BallCommentaryInput): string {
   if (ball.isWicket) {
@@ -126,7 +133,10 @@ export class AiService {
 
   constructor(deps: AiServiceDependencies = {}) {
     this.apiKey = deps.apiKey ?? env.GEMINI_API_KEY;
-    this.db = deps.db ?? (defaultPrisma as unknown as AiServiceDb);
+    this.db = deps.db ?? {
+      matchCollection: getDb().collection('matches'),
+      ballCollection: getDb().collection('balls'),
+    };
     this.hub = deps.hub ?? defaultWsHub;
     this.timeoutMs = deps.timeoutMs ?? 5000;
     this.modelsClient = deps.genAiModels ?? null;
@@ -210,10 +220,10 @@ export class AiService {
       const commentary = await this.generateBallCommentary(ball);
 
       try {
-        await this.db.ball.update({
-          where: { id: ball.id },
-          data: { commentary },
-        });
+        await this.db.ballCollection.updateOne(
+          { _id: new ObjectId(ball.id) },
+          { $set: { commentary } },
+        );
       } catch (dbErr) {
         // Ball may have been cleared by a demo match reset while generation was in flight.
         console.warn(
@@ -235,19 +245,19 @@ export class AiService {
   }
 
   async askMatch(matchId: string, question: string): Promise<string | null> {
-    const match = await this.db.match.findUnique({ where: { id: matchId } });
+    const match = await this.db.matchCollection.findOne({ _id: new ObjectId(matchId) });
     if (!match) {
       return null;
     }
 
-    const balls = await this.db.ball.findMany({
-      where: { matchId },
-      orderBy: { seq: 'asc' },
-    });
+    const balls = await this.db.ballCollection
+      .find({ matchId })
+      .sort({ seq: 1 })
+      .toArray();
 
-    const scoreboard = calculateScoreboard(balls);
+    const scoreboard = calculateScoreboard(balls as unknown as ScoreboardBallInput[]);
     const currentStats = scoreboard.innings[match.currentInnings] ?? null;
-    const recentBalls = balls.slice(-12).map((b) => ({
+    const recentBalls = (balls as BallDocument[]).slice(-12).map((b) => ({
       seq: b.seq,
       innings: b.innings,
       over: b.over,
@@ -266,7 +276,7 @@ export class AiService {
 
     const matchData = {
       match: {
-        id: match.id,
+        id: match._id.toHexString(),
         teamA: match.teamA,
         teamB: match.teamB,
         status: match.status,
@@ -297,7 +307,7 @@ export class AiService {
   }
 
   async generateInningsSummary(
-    match: Pick<Match, 'id' | 'teamA' | 'teamB'>,
+    match: { id: string; teamA: string; teamB: string },
     innings: number,
     stats: InningsScoreboard,
   ): Promise<string> {
@@ -328,7 +338,7 @@ export class AiService {
   }
 
   scheduleInningsSummary(
-    match: Pick<Match, 'id' | 'teamA' | 'teamB'>,
+    match: { id: string; teamA: string; teamB: string },
     innings: number,
     stats: InningsScoreboard,
   ): void {
@@ -336,7 +346,7 @@ export class AiService {
   }
 
   async runInningsSummaryBroadcast(
-    match: Pick<Match, 'id' | 'teamA' | 'teamB'>,
+    match: { id: string; teamA: string; teamB: string },
     innings: number,
     stats: InningsScoreboard,
   ): Promise<string | null> {

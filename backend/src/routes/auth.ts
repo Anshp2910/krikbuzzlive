@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { PrismaClient, Role } from '@prisma/client';
+import { ObjectId, Db, Collection } from 'mongodb';
 import { z } from 'zod';
-import { prisma as defaultPrisma } from '../lib/prisma';
-import { signAuthToken } from '../lib/jwt';
+import { getDb } from '../db/mongodb';
+import { signAuthToken, AuthUser } from '../lib/jwt';
 
 const signupSchema = z.object({
   email: z.string().trim().email('Valid email is required'),
@@ -16,9 +16,31 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-type AuthPrismaClient = Pick<PrismaClient, 'user'>;
+const ROLE_FAN = 'FAN';
+const ROLE_ADMIN = 'ADMIN';
 
-export function createAuthRouter(db: AuthPrismaClient = defaultPrisma): Router {
+interface UserDocument {
+  _id: ObjectId;
+  email: string;
+  passwordHash: string;
+  name: string;
+  role: 'FAN' | 'ADMIN';
+  createdAt: Date;
+}
+
+const usersCollection = (db: Db): Collection<UserDocument> =>
+  db.collection<UserDocument>('users');
+
+function toPublicUser(doc: UserDocument): AuthUser {
+  return {
+    id: doc._id.toHexString(),
+    email: doc.email,
+    name: doc.name,
+    role: doc.role,
+  };
+}
+
+export function createAuthRouter(db: Db): Router {
   const router = Router();
 
   router.post('/signup', async (req, res) => {
@@ -34,32 +56,36 @@ export function createAuthRouter(db: AuthPrismaClient = defaultPrisma): Router {
     const { password, name } = parsed.data;
 
     try {
-      const existing = await db.user.findUnique({ where: { email } });
+      const users = usersCollection(db);
+      const existing = await users.findOne({ email });
       if (existing) {
         res.status(409).json({ error: 'Email already registered' });
         return;
       }
 
       const passwordHash = await bcrypt.hash(password, 10);
-      const createdUser = await db.user.create({
-        data: {
-          email,
-          passwordHash,
-          name,
-          role: Role.FAN,
-        },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          role: true,
-        },
-      });
+      const created: UserDocument = {
+        _id: new ObjectId(),
+        email,
+        passwordHash,
+        name,
+        role: ROLE_FAN,
+        createdAt: new Date(),
+      };
 
-      const token = signAuthToken(createdUser);
+      await users.insertOne(created);
+
+      const createdDoc = await users.findOne({ _id: created._id });
+
+      if (!createdDoc) {
+        res.status(500).json({ error: 'Internal server error' });
+        return;
+      }
+
+      const token = signAuthToken(toPublicUser(createdDoc as UserDocument));
       res.status(201).json({
         token,
-        user: createdUser,
+        user: toPublicUser(createdDoc as UserDocument),
       });
     } catch (error) {
       console.error('[auth/signup] error:', error);
@@ -80,16 +106,11 @@ export function createAuthRouter(db: AuthPrismaClient = defaultPrisma): Router {
     const { password } = parsed.data;
 
     try {
-      const user = await db.user.findUnique({
-        where: { email },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          role: true,
-          passwordHash: true,
-        },
-      });
+      const users = usersCollection(db);
+      const user = await users.findOne(
+        { email },
+        { projection: { passwordHash: 1, _id: 1, email: 1, name: 1, role: 1 } },
+      );
 
       if (!user) {
         res.status(401).json({ error: 'Invalid email or password' });
@@ -102,12 +123,7 @@ export function createAuthRouter(db: AuthPrismaClient = defaultPrisma): Router {
         return;
       }
 
-      const publicUser = {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      };
+      const publicUser = toPublicUser(user as UserDocument);
       const token = signAuthToken(publicUser);
 
       res.status(200).json({
@@ -123,4 +139,4 @@ export function createAuthRouter(db: AuthPrismaClient = defaultPrisma): Router {
   return router;
 }
 
-export const authRouter = createAuthRouter();
+export const authRouter = createAuthRouter(getDb());

@@ -1,10 +1,9 @@
 import { Server as HttpServer } from 'http';
-import { Ball, PrismaClient } from '@prisma/client';
 import { WebSocket, WebSocketServer } from 'ws';
-import { prisma as defaultPrisma } from '../lib/prisma';
-import { calculateScoreboard, Scoreboard } from './scoreboard';
+import { getDb } from '../db/mongodb';
+import { calculateScoreboard, Scoreboard, ScoreboardBallInput, ExtraType } from './scoreboard';
 import { LeaderboardEntry } from './predictions';
-
+import { BallDocument } from '../routes/matches';
 const CHANNEL_PREFIX = 'krikbuzz:match:';
 const CHANNEL_SUFFIX = ':events';
 const CHANNEL_PATTERN = `${CHANNEL_PREFIX}*${CHANNEL_SUFFIX}`;
@@ -13,10 +12,9 @@ export interface BallBroadcastEvent {
   type: 'ball';
   matchId: string;
   seq: number;
-  ball: Ball;
+  ball: BallDocument;
   scoreboard: Scoreboard;
 }
-
 export interface ChatBroadcastEvent {
   type: 'chat';
   matchId: string;
@@ -29,32 +27,27 @@ export interface ChatBroadcastEvent {
     createdAt: string;
   };
 }
-
 export interface MatchResetBroadcastEvent {
   type: 'match_reset';
   matchId: string;
 }
-
 export interface LeaderboardBroadcastEvent {
   type: 'leaderboard_update';
   matchId: string;
   leaderboard: LeaderboardEntry[];
 }
-
 export interface CommentaryUpdateBroadcastEvent {
   type: 'commentary_update';
   matchId: string;
   seq: number;
   commentary: string;
 }
-
 export interface InningsSummaryBroadcastEvent {
   type: 'innings_summary';
   matchId: string;
   innings: number;
   summary: string;
 }
-
 export type HubEvent =
   | BallBroadcastEvent
   | ChatBroadcastEvent
@@ -68,6 +61,25 @@ interface BufferedMessage {
   serialized: string;
 }
 
+function sanitizeBallForBroadcast(ball: BallDocument): BallDocument {
+  return ball;
+}
+
+function sanitizeBallForScoreboard(ball: BallDocument): ScoreboardBallInput {
+  return {
+    seq: ball.seq,
+    innings: ball.innings,
+    runs: ball.runs,
+    extras: ball.extras,
+    extraType: ball.extraType,
+    isLegal: ball.isLegal,
+    isWicket: ball.isWicket,
+    wicketType: ball.wicketType,
+    striker: ball.striker,
+    bowler: ball.bowler,
+  };
+}
+
 interface ClientState {
   ws: WebSocket;
   matchId: string;
@@ -78,7 +90,9 @@ interface ClientState {
 }
 
 export type WsHubDb = {
-  ball: Pick<PrismaClient['ball'], 'findMany'>;
+  ball: {
+    findMany: (params: { filter: { matchId: string }; sort?: 1 | -1 }) => Promise<BallDocument[]>;
+  };
 };
 
 export interface WsHubDependencies {
@@ -94,7 +108,10 @@ export class ReplaySafeWsHub {
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private clientsByMatch = new Map<string, Set<ClientState>>();
   private readonly db: WsHubDb;
-  private subInitialized = false;
+
+  constructor(db: WsHubDb) {
+    this.db = db;
+  }
 
   attach(server: HttpServer): WebSocketServer {
     if (this.wss) {
@@ -135,7 +152,7 @@ export class ReplaySafeWsHub {
 
   async publishBall(
     matchId: string,
-    ball: Ball,
+    ball: BallDocument,
     scoreboard: Scoreboard,
   ): Promise<void> {
     const event: BallBroadcastEvent = {
@@ -293,10 +310,10 @@ export class ReplaySafeWsHub {
     });
 
     try {
-      const allBalls = await this.db.ball.findMany({
-        where: { matchId },
-        orderBy: { seq: 'asc' },
-      });
+              const allBalls = await this.db.ball.findMany({
+          filter: { matchId },
+          sort: 1,
+        });
 
       if (ws.readyState !== WebSocket.OPEN) {
         return;
@@ -316,11 +333,11 @@ export class ReplaySafeWsHub {
         client.lastSentSeq = 0;
       }
 
-      const prefixBalls: Ball[] = [];
+      const prefixBalls: BallDocument[] = [];
       for (const ball of allBalls) {
         prefixBalls.push(ball);
         if (ball.seq > since) {
-          const scoreboard = calculateScoreboard(prefixBalls);
+          const scoreboard = calculateScoreboard(prefixBalls.map(sanitizeBallForScoreboard));
           const payload: BallBroadcastEvent = {
             type: 'ball',
             matchId,
@@ -379,4 +396,28 @@ export class ReplaySafeWsHub {
   }
 }
 
-export const wsHub = new ReplaySafeWsHub();
+const defaultWsHubDb: WsHubDb = {
+  ball: {
+    findMany: async ({ filter, sort }) => {
+      const db = getDb();
+      const collection = db.collection<BallDocument>('balls');
+      const q = { matchId: filter.matchId };
+      const cursorAny = collection.find(q) as any;
+      if (sort === 1) {
+        cursorAny.sort({ seq: 1 });
+      } else if (sort === -1) {
+        cursorAny.sort({ seq: -1 });
+      }
+      const cursorAny3 = collection.find(q) as any;
+      if (sort === 1) {
+        cursorAny3.sort({ seq: 1 });
+      } else if (sort === -1) {
+        cursorAny3.sort({ seq: -1 });
+      }
+      return (cursorAny3.toArray() as unknown as BallDocument[]);
+
+    },
+  },
+};
+
+export const wsHub = new ReplaySafeWsHub(defaultWsHubDb);

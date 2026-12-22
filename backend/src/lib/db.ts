@@ -4,14 +4,14 @@ export function validateDatabaseUrl(): string {
   if (!url || typeof url !== 'string') {
     throw new Error(
       'Missing or invalid DATABASE_URL. It must be set and start with ' +
-        "'postgresql://' or 'postgres://'.",
+        "'mongodb://' or 'mongodb+srv://'.",
     );
   }
 
-  if (!url.startsWith('postgresql://') && !url.startsWith('postgres://')) {
+  if (!url.startsWith('mongodb://') && !url.startsWith('mongodb+srv://')) {
     throw new Error(
-      'Invalid DATABASE_URL protocol. Expected "postgresql://" or ' +
-        `"postgres://", but got "${url}".`,
+      'Invalid DATABASE_URL protocol. Expected "mongodb://" or ' +
+        `"mongodb+srv://", but got "${url}".`,
     );
   }
 

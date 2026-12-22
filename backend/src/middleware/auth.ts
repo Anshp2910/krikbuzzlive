@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
-import { Role } from '@prisma/client';
 import { AuthUser, verifyAuthToken } from '../lib/jwt';
+
+const ADMIN_ROLE = 'ADMIN';
 
 export interface AuthenticatedRequest extends Request {
   user?: AuthUser;
@@ -41,7 +42,7 @@ export function requireAdmin(
     return;
   }
 
-  if (req.user.role !== Role.ADMIN) {
+  if (req.user.role !== ADMIN_ROLE) {
     res.status(403).json({ error: 'Admin access required' });
     return;
   }

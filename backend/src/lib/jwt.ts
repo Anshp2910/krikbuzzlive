@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
-import { Role } from '@prisma/client';
 import { env } from '../config/env';
+
+type Role = 'ADMIN' | 'FAN';
 
 export interface AuthUser {
   id: string;

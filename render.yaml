@@ -7,8 +7,8 @@ services:
     plan: free
     runtime: node
     rootDir: backend
-    buildCommand: npm install && npm run build && npx prisma generate
-    startCommand: npx prisma migrate deploy && npx prisma db seed && npm start
+    buildCommand: npm install && npm run build
+    startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -23,3 +23,4 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+        # Set to: mongodb+srv://anshp5388_db_user:ANSH%402910@anshotms.4tb2fji.mongodb.net/ANSHOTMS?retryWrites=true&w=majority&appName=anshotms

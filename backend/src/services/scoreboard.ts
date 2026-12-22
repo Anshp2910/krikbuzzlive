@@ -1,18 +1,27 @@
-import { Ball, ExtraType } from '@prisma/client';
+export const ExtraType = {
+  NONE: 'NONE' as const,
+  WIDE: 'WIDE' as const,
+  NO_BALL: 'NO_BALL' as const,
+  BYE: 'BYE' as const,
+  LEG_BYE: 'LEG_BYE' as const,
+} as const;
 
-export type ScoreboardBallInput = Pick<
-  Ball,
-  | 'seq'
-  | 'innings'
-  | 'runs'
-  | 'extras'
-  | 'extraType'
-  | 'isLegal'
-  | 'isWicket'
-  | 'wicketType'
-  | 'striker'
-  | 'bowler'
->;
+export type ExtraTypeValue = typeof ExtraType[keyof typeof ExtraType];
+
+export type ExtraType = ExtraTypeValue;
+
+export type ScoreboardBallInput = {
+  seq: number;
+  innings: number;
+  runs: number;
+  extras: number;
+  extraType: ExtraType;
+  isLegal: boolean;
+  isWicket: boolean;
+  wicketType: string | null;
+  striker: string;
+  bowler: string;
+};
 
 export interface BattingStat {
   runs: number;

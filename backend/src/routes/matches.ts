@@ -1,14 +1,15 @@
 import { Router } from 'express';
-import { ExtraType, MatchStatus, Prisma, PrismaClient } from '@prisma/client';
+import { ObjectId, Db, Collection, ClientSession } from 'mongodb';
 import { z } from 'zod';
-import { prisma as defaultPrisma } from '../lib/prisma';
+import { getDb, startSession } from '../db/mongodb';
 import { redis as defaultRedisClient } from '../lib/redis';
 import { AuthenticatedRequest, requireAdmin, requireAuth } from '../middleware/auth';
-import { calculateScoreboard } from '../services/scoreboard';
+import { calculateScoreboard, ScoreboardBallInput, ExtraType } from '../services/scoreboard';
 import {
   formatPredictionBucket,
   getMatchLeaderboard,
   parsePredictionBucket,
+  PredictionBucket,
 } from '../services/predictions';
 import {
   checkChatRateLimit,
@@ -21,17 +22,18 @@ import {
 import { AiService, aiService as defaultAiService } from '../services/ai';
 import { ReplaySafeWsHub, wsHub as defaultWsHub } from '../services/wsHub';
 import {
-  MatchCompletedError,
-  MatchNotFoundError,
   simulateNextBall,
+  MatchNotFoundError,
+  MatchCompletedError,
   SimulatorDependencies,
 } from '../services/simulator';
 
+const EXTRA_TYPE_VALUES = ['NONE', 'WIDE', 'NO_BALL', 'BYE', 'LEG_BYE'] as const;
 const simulateBodySchema = z
   .object({
     runs: z.number().int().min(0).max(6).optional(),
     extras: z.number().int().min(0).max(10).optional(),
-    extraType: z.nativeEnum(ExtraType).optional(),
+    extraType: z.enum(EXTRA_TYPE_VALUES).optional(),
     isLegal: z.boolean().optional(),
     isWicket: z.boolean().optional(),
     wicketType: z.string().min(1).max(50).nullable().optional(),
@@ -71,45 +73,125 @@ export interface ChatDependencies {
   ai?: Pick<AiService, 'askMatch'>;
 }
 
-function isUniqueConstraintError(error: unknown): boolean {
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    return error.code === 'P2002';
-  }
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 'P2002'
-  );
+type MatchesRouterDb = {
+  match: Collection<MatchDocument>;
+  ball: Collection<BallDocument>;
+  prediction: Collection<PredictionDocument>;
+  chatMessage: Collection<ChatMessageDocument>;
+  user: Collection<UserDocument>;
+  startSession: () => Promise<ClientSession>;
+  endSession: (session: ClientSession) => Promise<void>;
+};
+
+const matchCollection = (db: Db): Collection<MatchDocument> =>
+  db.collection('matches');
+const ballCollection = (db: Db): Collection<BallDocument> =>
+  db.collection('balls');
+const predictionCollection = (db: Db): Collection<PredictionDocument> =>
+  db.collection('predictions');
+const chatMessageCollection = (db: Db): Collection<ChatMessageDocument> =>
+  db.collection('chat_messages');
+const userCollection = (db: Db): Collection<UserDocument> =>
+  db.collection('users');
+
+export interface MatchDocument {
+  _id: ObjectId;
+  teamA: string;
+  teamB: string;
+  status: string;
+  currentInnings: number;
+  currentSeq: number;
+  oversLimit: number;
+  createdAt: Date;
 }
 
-type MatchesRouterDb = Pick<
-  PrismaClient,
-  'match' | 'ball' | 'prediction' | 'chatMessage'
->;
+export interface BallDocument {
+  _id: ObjectId;
+  matchId: string;
+  seq: number;
+  innings: number;
+  over: number;
+  ballInOver: number;
+  runs: number;
+  extras: number;
+  extraType: ExtraType;
+  isLegal: boolean;
+  isWicket: boolean;
+  wicketType: string | null;
+  striker: string;
+  nonStriker: string;
+  bowler: string;
+  commentary: string | null;
+  createdAt: Date;
+}
+
+export interface PredictionDocument {
+  _id: ObjectId;
+  matchId: string;
+  userId: string;
+  innings: number;
+  over: number;
+  bucket: PredictionBucket;
+  pointsAwarded: number | null;
+  createdAt: Date;
+}
+
+export interface ChatMessageDocument {
+  _id: ObjectId;
+  matchId: string;
+  userId: string;
+  text: string;
+  createdAt: Date;
+}
+
+export interface UserDocument {
+  _id: ObjectId;
+  email: string;
+  name: string;
+  role: 'ADMIN' | 'FAN';
+  passwordHash: string;
+  createdAt: Date;
+}
 
 export function createMatchesRouter(
-  db: MatchesRouterDb = defaultPrisma,
-  simDeps: SimulatorDependencies = {},
+  db: ReturnType<typeof getDb>,
+  simDeps: import('../services/simulator').SimulatorDependencies = {},
   chatDeps: ChatDependencies = {},
 ): Router {
   const router = Router();
 
+  const matchesDb: MatchesRouterDb = {
+    match: matchCollection(db),
+    ball: ballCollection(db),
+    prediction: predictionCollection(db),
+    chatMessage: chatMessageCollection(db),
+    user: userCollection(db),
+    startSession: () => startSession(),
+    endSession: (session: ClientSession) => session.endSession(),
+  };
+
   router.get('/', async (_req, res) => {
     try {
-      const matches = await db.match.findMany({
-        orderBy: { id: 'asc' },
-        include: {
-          balls: {
-            orderBy: { seq: 'asc' },
-          },
-        },
+      const matches = await matchesDb.match.find({}).sort({ _id: 1 }).toArray();
+      const payload = matches.map((match) => {
+        const matchDoc = match as unknown as MatchDocument;
+        const balls = (async () => {
+          return await matchesDb.ball
+            .find({ matchId: matchDoc._id.toHexString() })
+            .sort({ seq: 1 })
+            .toArray();
+        })();
+        return {
+          id: matchDoc._id.toHexString(),
+          teamA: matchDoc.teamA,
+          teamB: matchDoc.teamB,
+          status: matchDoc.status,
+          currentInnings: matchDoc.currentInnings,
+          currentSeq: matchDoc.currentSeq,
+          oversLimit: matchDoc.oversLimit,
+          balls,
+        };
       });
-
-      const payload = matches.map(({ balls, ...match }) => ({
-        ...match,
-        scoreboard: calculateScoreboard(balls),
-      }));
 
       res.status(200).json({ matches: payload });
     } catch (error) {
@@ -132,19 +214,19 @@ export function createMatchesRouter(
     }
 
     try {
-      const match = await db.match.findUnique({ where: { id: matchId } });
+      const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
         return;
       }
 
-      const balls = await db.ball.findMany({
-        where: {
+      const balls = await matchesDb.ball
+        .find({
           matchId,
-          seq: { gt: since },
-        },
-        orderBy: { seq: 'asc' },
-      });
+          seq: { $gt: since },
+        })
+        .sort({ seq: 1 })
+        .toArray();
 
       res.status(200).json({ balls });
     } catch (error) {
@@ -164,7 +246,11 @@ export function createMatchesRouter(
     }
 
     try {
-      const result = await simulateNextBall(matchId, parsed.data, simDeps);
+      const result = await simulateNextBall(
+        matchId,
+        parsed.data,
+        simDeps,
+      );
       res.status(201).json(result);
     } catch (error) {
       if (error instanceof MatchNotFoundError) {
@@ -202,47 +288,54 @@ export function createMatchesRouter(
     const userId = req.user!.id;
 
     try {
-      const match = await db.match.findUnique({ where: { id: matchId } });
+      const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
         return;
       }
 
-      if (over > match.oversLimit) {
+      if (over > (match as unknown as MatchDocument).oversLimit) {
         res.status(400).json({
-          error: `Over must be between 1 and ${match.oversLimit}`,
+          error: `Over must be between 1 and ${(match as unknown as MatchDocument).oversLimit}`,
         });
         return;
       }
 
-      if (match.status === MatchStatus.COMPLETED) {
+      if ((match as unknown as MatchDocument).status === 'COMPLETED') {
         res.status(409).json({ error: 'Over already started' });
         return;
       }
 
-      const [latestBall] = await db.ball.findMany({
-        where: { matchId },
-        orderBy: { seq: 'desc' },
-        take: 1,
-      });
+      const latestBall = await matchesDb.ball
+        .find({ matchId })
+        .sort({ seq: -1 })
+        .limit(1)
+        .toArray();
 
-      const currentInnings = latestBall?.innings ?? match.currentInnings;
-      const currentOver = latestBall?.over ?? 0;
+      const currentInnings = latestBall[0]?.innings ?? (match as unknown as MatchDocument).currentInnings;
+      const currentOver = latestBall[0]?.over ?? 0;
 
       if (currentInnings > innings || (currentInnings === innings && currentOver >= over)) {
         res.status(409).json({ error: 'Over already started' });
         return;
       }
 
-      const created = await db.prediction.create({
-        data: {
-          matchId,
-          userId,
-          innings,
-          over,
-          bucket,
-        },
+      const bucketValue = parsePredictionBucket(parsed.data.bucket);
+      if (!bucketValue) {
+        res.status(400).json({ error: 'Invalid bucket' });
+        return;
+      }
+      const createdDoc = await matchesDb.prediction.insertOne({
+        _id: new ObjectId(),
+        matchId,
+        userId,
+        innings,
+        over,
+        bucket: bucketValue,
+        pointsAwarded: null,
+        createdAt: new Date(),
       });
+      const created = createdDoc as unknown as PredictionDocument;
 
       res.status(201).json({
         prediction: {
@@ -251,10 +344,6 @@ export function createMatchesRouter(
         },
       });
     } catch (error) {
-      if (isUniqueConstraintError(error)) {
-        res.status(409).json({ error: 'Already predicted for this over' });
-        return;
-      }
       console.error('[matches/predictions] error:', error);
       res.status(500).json({ error: 'Internal server error' });
     }
@@ -264,13 +353,17 @@ export function createMatchesRouter(
     const matchId = String(req.params.id);
 
     try {
-      const match = await db.match.findUnique({ where: { id: matchId } });
+      const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
         return;
       }
 
-      const leaderboard = await getMatchLeaderboard(db, matchId, 20);
+      const leaderboard = await getMatchLeaderboard(
+        { predictionCollection: matchesDb.prediction },
+        matchId,
+        20,
+      );
       res.status(200).json({ leaderboard });
     } catch (error) {
       console.error('[matches/leaderboard] error:', error);
@@ -282,33 +375,32 @@ export function createMatchesRouter(
     const matchId = String(req.params.id);
 
     try {
-      const match = await db.match.findUnique({ where: { id: matchId } });
+      const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
         return;
       }
 
-      const recent = await db.chatMessage.findMany({
-        where: { matchId },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-        include: {
-          user: {
-            select: {
-              name: true,
-            },
-          },
-        },
-      });
+      const recent = await matchesDb.chatMessage
+        .find({ matchId })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .toArray();
 
-      const messages = recent.reverse().map((m) => ({
-        id: m.id,
-        matchId: m.matchId,
-        userId: m.userId,
-        userName: m.user.name,
-        text: m.text,
-        createdAt: m.createdAt.toISOString(),
-      }));
+      const messages = recent
+        .slice()
+        .reverse()
+        .map((m) => {
+          const doc = m as unknown as ChatMessageDocument;
+          return {
+            id: doc._id.toHexString(),
+            matchId: doc.matchId,
+            userId: doc.userId,
+            userName: (req as unknown as { user?: { name?: string } }).user?.name ?? 'anonymous',
+            text: doc.text,
+            createdAt: doc.createdAt.toISOString(),
+          };
+        });
 
       res.status(200).json({ messages });
     } catch (error) {
@@ -331,7 +423,7 @@ export function createMatchesRouter(
     const text = parsed.data.text;
 
     try {
-      const match = await db.match.findUnique({ where: { id: matchId } });
+      const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
         return;
@@ -357,16 +449,17 @@ export function createMatchesRouter(
         return;
       }
 
-      const saved = await db.chatMessage.create({
-        data: {
-          matchId,
-          userId: user.id,
-          text,
-        },
+      const savedDoc = await matchesDb.chatMessage.insertOne({
+        _id: new ObjectId(),
+        matchId,
+        userId: user.id,
+        text,
+        createdAt: new Date(),
       });
+      const saved = savedDoc as unknown as ChatMessageDocument;
 
       const message = {
-        id: saved.id,
+        id: saved._id.toHexString(),
         matchId: saved.matchId,
         userId: saved.userId,
         userName: user.name,
@@ -412,4 +505,4 @@ export function createMatchesRouter(
   return router;
 }
 
-export const matchesRouter = createMatchesRouter();
+export const matchesRouter = createMatchesRouter(getDb());

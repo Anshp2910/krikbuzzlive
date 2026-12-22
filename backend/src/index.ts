@@ -1,10 +1,10 @@
 import http from 'http';
 import { env } from './config/env';
 import { createApp } from './app';
-import { prisma } from './lib/prisma';
 import { wsHub } from './services/wsHub';
 import { demoSimulator } from './services/simulator';
 import { validateDatabaseUrl } from './lib/db';
+import { disconnectMongoDB } from './db/mongodb';
 
 async function bootstrap() {
   validateDatabaseUrl();
@@ -22,8 +22,8 @@ async function bootstrap() {
   const shutdown = async () => {
     demoSimulator.stop();
     await wsHub.close();
-    server.close(async () => {
-      await prisma.$disconnect();
+    await disconnectMongoDB();
+    server.close(() => {
       process.exit(0);
     });
   };
