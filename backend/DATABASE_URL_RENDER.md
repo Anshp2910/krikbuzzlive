@@ -20,6 +20,8 @@ postgresql://postgres:ANSHPATEL%402910@db.phkkxrfrrcuatknucajl.supabase.co:5432/
 
 The direct host uses username `postgres`, not `postgres.phkkxrfrrcuatknucajl`.
 
+If Render still shows `P1001: Can't reach database server at db.phkkxrfrrcuatknucajl.supabase.co:5432`, that usually means the direct host is not reachable from Render. On the free Supabase plan, the direct host is IPv6-only. Render is IPv4-only. In that case, the direct string will fail even if the password is correct. The working option is the shared pooler string above.
+
 ## If this string gives `tenant/user ... not found`
 
 Use the Supabase direct connection host with port `5432` and `sslmode=require`. On the free plan, the direct host is IPv6-only, but Render needs IPv4. If you do not have the IPv4 add-on, the direct host will still fail from Render.
