@@ -20,5 +20,10 @@
     "db:generate": "npm --workspace=backend run prisma:generate",
     "start:backend": "npm --workspace=backend run start",
     "start": "echo 'ERROR: choose start:backend or start:frontend' && exit 1"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5"
   }
 }
