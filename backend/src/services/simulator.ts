@@ -8,7 +8,7 @@ import {
   PredictionBucket,
 } from './predictions';
 import { PredictionDocument } from '../routes/matches';
-import { AiService, aiService as defaultAiService } from './ai';
+import { AiService, getAiService as getDefaultAiService } from './ai';
 import { ReplaySafeWsHub, wsHub as defaultWsHub } from './wsHub';
 import {
   MatchDocument,
@@ -306,7 +306,7 @@ export async function simulateNextBall(
 ): Promise<SimulateStepResult> {
   const db = deps.db ?? getDb();
   const hub = deps.hub ?? defaultWsHub;
-  const ai = deps.ai ?? (deps.db ? undefined : defaultAiService);
+  const ai = deps.ai ?? (deps.db ? undefined : getDefaultAiService());
   const rng = deps.rng ?? Math.random;
 
   // Use a MongoDB session for transaction-like atomicity

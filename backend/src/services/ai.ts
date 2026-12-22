@@ -364,4 +364,10 @@ export class AiService {
   }
 }
 
-export const aiService = new AiService();
+let aiServiceInstance: AiService | null = null;
+export function getAiService(): AiService {
+  if (!aiServiceInstance) {
+    aiServiceInstance = new AiService();
+  }
+  return aiServiceInstance;
+}

@@ -19,7 +19,7 @@ import {
   moderateChatMessage,
   ModerationOptions,
 } from '../services/moderation';
-import { AiService, aiService as defaultAiService } from '../services/ai';
+import { AiService, getAiService as getDefaultAiService } from '../services/ai';
 import { ReplaySafeWsHub, wsHub as defaultWsHub } from '../services/wsHub';
 import {
   simulateNextBall,
@@ -488,7 +488,7 @@ export function createMatchesRouter(
     }
 
     try {
-      const ai = chatDeps.ai ?? defaultAiService;
+      const ai = chatDeps.ai ?? getDefaultAiService();
       const answer = await ai.askMatch(matchId, parsed.data.question);
       if (answer === null) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
