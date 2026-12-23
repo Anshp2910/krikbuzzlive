@@ -9,6 +9,19 @@ import {
 import { MatchDocument } from './routes/matches';
 import { ObjectId } from 'mongodb';
 import { getDb } from './db/mongodb';
+import bcrypt from 'bcryptjs';
+
+interface UserSeed {
+  email: string;
+  name: string;
+  password: string;
+  role: 'FAN' | 'ADMIN';
+}
+
+const DEMO_USERS: UserSeed[] = [
+  { email: 'fan@krikbuzz.live', name: 'Fan', password: 'fan123', role: 'FAN' },
+  { email: 'admin@krikbuzz.live', name: 'Admin', password: 'admin123', role: 'ADMIN' },
+];
 
 async function seedDemoMatch(): Promise<void> {
   try {
@@ -36,6 +49,38 @@ async function seedDemoMatch(): Promise<void> {
   }
 }
 
+async function seedDemoUsers(): Promise<void> {
+  try {
+    const usersColl = getDb().collection('users');
+    for (const u of DEMO_USERS) {
+      const existing = await usersColl.findOne({ email: u.email });
+      if (existing) {
+        // Upgrade role if needed (e.g. signup created FAN, need ADMIN)
+        if (existing.role !== u.role) {
+          await usersColl.updateOne(
+            { email: u.email },
+            { $set: { role: u.role } },
+          );
+          console.log(`[seedDemoUsers] upgraded ${u.email} to ${u.role}`);
+        }
+        continue;
+      }
+      const passwordHash = await bcrypt.hash(u.password, 10);
+      await usersColl.insertOne({
+        _id: new ObjectId(),
+        email: u.email,
+        name: u.name,
+        passwordHash,
+        role: u.role,
+        createdAt: new Date(),
+      });
+      console.log(`[seedDemoUsers] seeded ${u.email} (${u.role})`);
+    }
+  } catch (error) {
+    console.error('[seedDemoUsers] failed:', error);
+  }
+}
+
 import { validateDatabaseUrl } from './lib/db';
 import { connectMongoDB, disconnectMongoDB } from './db/mongodb';
 
@@ -45,6 +90,7 @@ async function bootstrap() {
   await connectMongoDB();
 
   await seedDemoMatch();
+  await seedDemoUsers();
 
   const app = createApp();
   const server = http.createServer(app);
