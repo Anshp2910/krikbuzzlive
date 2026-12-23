@@ -60,33 +60,27 @@ async function requestJson<T>(
     answer?: string;
   };
 
-  try {
-    if (!response.ok) {
-      let detail: string | undefined;
-      try {
-        const body = await response.json() as { error?: string; reason?: string };
-        detail = body.error ?? undefined;
-        throw new ApiError(
-          response.status,
-          detail ?? `Request failed (${response.status})`,
-          body.reason,
-          body as Record<string, unknown>,
-        );
-      } catch (firstParse) {
-        const text = (await response.text().catch(() => ''));
-        const fallbackDetail = text.trim() || `Request failed (${response.status})`;
-        throw new ApiError(response.status, fallbackDetail, undefined, undefined);
-      }
+  if (!response.ok) {
+    let detail: string | undefined;
+    let reason: string | undefined;
+    let responsePayload: Record<string, unknown> | undefined;
+    try {
+      const body = await response.json() as { error?: string; reason?: string };
+      detail = body.error ?? undefined;
+      reason = body.reason;
+      responsePayload = body as Record<string, unknown>;
+    } catch (firstParse) {
+      const text = (await response.text().catch(() => ''));
+      detail = text.trim() || `Request failed (${response.status})`;
     }
-    return (await response.json()) as T;
-  } catch (parseError) {
     throw new ApiError(
-      (parseError instanceof Response ? parseError.status : 0) || 0,
-      `Request failed (${(parseError instanceof Response ? parseError.status : 'unknown')})`,
-      undefined,
-      undefined,
+      response.status,
+      detail ?? `Request failed (${response.status})`,
+      reason,
+      responsePayload,
     );
   }
+  return (await response.json()) as T;
 }
 
 export async function fetchMatches(): Promise<MatchSummary[]> {

@@ -85,20 +85,11 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
       answer = payload?.answer ?? '';
     } catch (err) {
       if (err instanceof ApiError) {
-        try {
-          const payload = (err as any).responsePayload;
-          if (payload?.answer) {
-            answer = payload.answer;
-          } else {
-            answer = err.message;
-          }
-        } catch {
-          answer = err.message;
-        }
+        answer = err.message;
       } else {
         answer = 'Unable to reach Krikbuzz AI right now.';
       }
-          } finally {
+    } finally {
         if ((answer as string).trim().length === 0) {
           answer = 'I do not have enough data in the current match record to answer that.';
         }
