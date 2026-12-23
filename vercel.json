@@ -1,6 +1,6 @@
 {
-  "buildCommand": "npm install && npm run build:frontend",
-  "installCommand": "npm install",
+  "installCommand": "rm -rf node_modules && npm install",
+  "buildCommand": "npm run build:frontend",
   "outputDirectory": "frontend/.next",
   "redirects": [
     {
