@@ -1,30 +1,41 @@
-# Deploy actions left for the user
+# Render deployment steps for MongoDB migration
 
-This file records the actions I could not do from here.
+## What's been done (local)
+- Rewrote all backend code from Prisma/PostgreSQL to MongoDB Atlas.
+- `npm run build` (tsc) passes with zero type errors.
+- `npm install` succeeds; `mongodb` package added, Prisma removed.
 
-## What I did
+## What you need to do on Render
 
-- Fixed Vercel and Render build failures.
-- Set the Render Supabase `DATABASE_URL` in `backend/DATABASE_URL_RENDER.md` for Oregon (US West).
-- Committed that change: `8c0005b` on `main`.
-- Pushed `main` to `origin`. The push said `Everything up-to-date`, which means the commit was already on the remote before this run.
+### 1. Set the MongoDB DATABASE_URL
+In the Render dashboard for `krikbuzz-backend`:
+- Go to **Environment** → **Add Environment Variable**
+- Key: `DATABASE_URL`
+- Value: `mongodb+srv://anshp5388_db_user:ANSH%402910@anshotms.4tb2fji.mongodb.net/ANSHOTMS?retryWrites=true&w=majority&appName=anshotms`
+- Remove the old PostgreSQL `DATABASE_URL` if it exists.
 
-## What I cannot do from here
+### 2. Update build command
+- Go to **Settings** → **Build Command**
+- Set to: `npm install && npm run build`
+- Remove any `npx prisma generate` from the command.
 
-- I cannot open the Render dashboard or Supabase dashboard.
-- I cannot set Render environment variables.
-- I cannot read Supabase pooler settings from the dashboard.
+### 3. Update start command
+- Go to **Settings** → **Start Command**
+- Set to: `npm start`
+- Remove any `npx prisma migrate deploy && npx prisma db seed` from the command.
 
-## Action left for you
+### 4. Redeploy
+- After updating the above, Render auto-redeploys from GitHub.
+- Or trigger a manual redeploy from the dashboard.
 
-1. In Render, set `DATABASE_URL` to:
-   ```
-   postgresql://postgres.qrxmqlnurmjiziydpgde:ANSHPATEL%402910@aws-0-us-west-2.pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require
-   ```
-2. Redeploy the service on Render.
-3. If the Supabase dashboard shows `aws-1-us-west-2.pooler.supabase.com` instead, use that host.
+## Verification
+After deploy completes, check:
+```
+curl https://krikbuzzlive.onrender.com/api/health
+```
+Expected: HTTP 200 with `{"status":"ok","mongodb":true,...}`.
 
-## Reference
-
-- Supabase connection docs: https://supabase.com/docs/guides/database/connecting-to-postgres
-- Render service: krikbuzzlive backend
+## Files updated in this commit
+- `render.yaml`: build/start commands updated, DATABASE_URL comment added.
+- `backend/DATABASE_URL_RENDER.md`: MongoDB connection string + Render command guidance.
+- All backend source files rewritten for MongoDB.

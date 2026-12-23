@@ -289,6 +289,10 @@ export function createMatchesRouter(
     const userId = req.user!.id;
 
     try {
+      if (!/^[0-9a-fA-F]{24}$/.test(matchId)) {
+        res.status(404).json({ error: `Match "${matchId}" not found` });
+        return;
+      }
       const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
@@ -354,6 +358,10 @@ export function createMatchesRouter(
     const matchId = String(req.params.id);
 
     try {
+      if (!/^[0-9a-fA-F]{24}$/.test(matchId)) {
+        res.status(404).json({ error: `Match "${matchId}" not found` });
+        return;
+      }
       const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
@@ -376,6 +384,10 @@ export function createMatchesRouter(
     const matchId = String(req.params.id);
 
     try {
+      if (!/^[0-9a-fA-F]{24}$/.test(matchId)) {
+        res.status(404).json({ error: `Match "${matchId}" not found` });
+        return;
+      }
       const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
@@ -424,6 +436,10 @@ export function createMatchesRouter(
     const text = parsed.data.text;
 
     try {
+      if (!/^[0-9a-fA-F]{24}$/.test(matchId)) {
+        res.status(404).json({ error: `Match "${matchId}" not found` });
+        return;
+      }
       const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
