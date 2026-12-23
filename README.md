@@ -18,7 +18,7 @@ A live cricket match centre with ball-by-ball scoring, over predictions, fan cha
 
    Copy `.env.example` files and fill in your values:
 
-   - `backend/.env.example` — `DATABASE_URL`, `JWT_SECRET`, `REDIS_URL`, `GEMINI_API_KEY`
+   - `backend/.env.example` — `DATABASE_URL`, `JWT_SECRET`, `REDIS_URL`, `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `AI_PROVIDER`, `PORT`
    - `frontend/.env.example` — `NEXT_PUBLIC_WS_URL` (points to deployed WebSocket endpoint)
 
 3. **Database & Redis:**
@@ -48,8 +48,8 @@ A live cricket match centre with ball-by-ball scoring, over predictions, fan cha
 
 | Role | Email | Password |
 |------|-------|----------|
-| FAN (regular user) | `fan@example.com` | `password` |
-| ADMIN (ball simulation) | `admin@example.com` | `admin123` |
+| FAN (regular user) | `fan@krikbuzz.live` | `fan123` |
+| ADMIN (ball simulation) | `admin@krikbuzz.live` | `admin123` |
 
 > These accounts are seeded via `npm run db:seed`. Use the Match Centre UI → Auth Modal to sign in.
 
@@ -71,10 +71,11 @@ A live cricket match centre with ball-by-ball scoring, over predictions, fan cha
 
 ## AI Usage
 
+- **Provider**: NVIDIA
 - **Model**: `nvidia/nemotron-3.5-sweepstar` (NVIDIA)
 - **Ask AI endpoint**: `POST /api/matches/:id/ask` — sends `MATCH_DATA` JSON + user question
 - **Prompt strictness**: Answer strictly using ONLY provided `MATCH_DATA`. If data is missing, reply: `I don't have enough data in the current match record to answer that.`
-- **Moderation**: Dual-layer — fast keyword precheck + NVIDIA AI moderation (`nvidia/nemotron-3.5-sweepstar` for Ask AI; NVIDIA Moderations API for text moderation)
+- **Moderation**: Dual-layer — fast keyword precheck + NVIDIA Moderations API
 - **Fallback**: All AI generations fall back to handcrafted deterministic text if the model fails or times out
 - **No hallucination**: System prompt explicitly forbids inventing, estimating, or extrapolating any number, player name, or stat not in the match record
 

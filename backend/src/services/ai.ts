@@ -212,7 +212,13 @@ export class AiService {
 
   // Ask match question
   async askMatch(matchId: string, question: string): Promise<string | null> {
-    const match = await this.db.matchCollection.findOne({ _id: new ObjectId(matchId) });
+    // Try lookup by slug first (e.g. "demo"), then by ObjectId hex.
+    let match = await this.db.matchCollection.findOne({ slug: matchId });
+    if (!match) {
+      if (/^[0-9a-fA-F]{24}$/.test(matchId)) {
+        match = await this.db.matchCollection.findOne({ _id: new ObjectId(matchId) });
+      }
+    }
     if (!match) {
       return null;
     }
