@@ -268,9 +268,20 @@ export class AiService {
 
     const userPrompt = `MATCH_DATA:\n${JSON.stringify(matchData)}\n\nQUESTION:\n${question}`;
 
-    const answer = await nvidiaGenerateContent(systemPrompt, userPrompt, 0);
+    let answer: string | null = null;
+    try {
+      answer = await nvidiaGenerateContent(systemPrompt, userPrompt, 0);
+    } catch (callError) {
+      console.error('[ai] askMatch NVIDIA call failed:', callError);
+      answer = null;
+    }
 
-    return answer ?? "I do not have enough data in the current match record to answer that.";
+    if (!answer) {
+      console.warn('[ai] askMatch returning fallback for question:', question.slice(0, 100));
+      answer = "I don't have enough data in the current match record to answer that.";
+    }
+
+    return answer;
   }
 
   // Generate innings summary

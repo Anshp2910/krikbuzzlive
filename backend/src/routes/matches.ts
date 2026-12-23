@@ -513,10 +513,8 @@ export function createMatchesRouter(
         return;
       }
 
-      if (answer === null || answer.startsWith('Unable to reach Krikbuzz AI')) {
-        console.warn('[matches/ask] answer was empty or fallback:', answer);
-      }
       res.status(200).json({ answer });
+      console.log('[matches/ask] answered matchId:', matchId, 'answer:', answer.slice(0, 300));
     } catch (error) {
       console.error('[matches/ask] error:', error);
       res.status(500).json({ error: 'Internal server error' });

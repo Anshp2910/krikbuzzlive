@@ -26,9 +26,13 @@ export class ApiError extends Error {
     public readonly status: number,
     message: string,
     public readonly reason?: string,
+    public readonly responsePayload?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiError';
+    if (Error.captureStackTrace) {
+      Error.captureStackTrace(this, ApiError);
+    }
   }
 }
 
@@ -53,17 +57,32 @@ async function requestJson<T>(
   const payload = (await response.json().catch(() => ({}))) as {
     error?: string;
     reason?: string;
+    answer?: string;
   };
 
-  if (!response.ok) {
+  try {
+    const body = await response.json() as {
+      error?: string;
+      reason?: string;
+      answer?: string;
+    };
+    if (!response.ok) {
+      throw new ApiError(
+        response.status,
+        body.error ?? `Request failed (${response.status})`,
+        body.reason,
+        body as Record<string, unknown>,
+      );
+    }
+    return body as T;
+  } catch (parseError) {
     throw new ApiError(
       response.status,
-      payload.error ?? `Request failed (${response.status})`,
-      payload.reason,
+      `Request failed (${response.status})`,
+      undefined,
+      { error: String(parseError) } as Record<string, unknown>,
     );
   }
-
-  return payload as T;
 }
 
 export async function fetchMatches(): Promise<MatchSummary[]> {
