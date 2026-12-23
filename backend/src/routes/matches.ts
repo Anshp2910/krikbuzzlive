@@ -16,6 +16,7 @@ import {
   checkRateLimit,
   RateLimitRedisClient,
 } from '../services/rateLimit';
+import type { RateLimitResult } from '../services/rateLimit';
 import { AiService, getAiService as getDefaultAiService } from '../services/ai';
 import {
   getModerationService,
@@ -75,6 +76,8 @@ export interface ChatDependencies {
   hub?: Pick<ReplaySafeWsHub, 'publishChat'>;
   ai?: Pick<AiService, 'askMatch'>;
 }
+
+export type { RateLimitResult };
 
 type MatchesRouterDb = {
   match: Collection<MatchDocument>;
