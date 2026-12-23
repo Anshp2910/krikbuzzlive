@@ -61,26 +61,30 @@ async function requestJson<T>(
   };
 
   try {
-    const body = await response.json() as {
-      error?: string;
-      reason?: string;
-      answer?: string;
-    };
     if (!response.ok) {
-      throw new ApiError(
-        response.status,
-        body.error ?? `Request failed (${response.status})`,
-        body.reason,
-        body as Record<string, unknown>,
-      );
+      let detail: string | undefined;
+      try {
+        const body = await response.json() as { error?: string; reason?: string };
+        detail = body.error ?? undefined;
+        throw new ApiError(
+          response.status,
+          detail ?? `Request failed (${response.status})`,
+          body.reason,
+          body as Record<string, unknown>,
+        );
+      } catch (firstParse) {
+        const text = (await response.text().catch(() => ''));
+        const fallbackDetail = text.trim() || `Request failed (${response.status})`;
+        throw new ApiError(response.status, fallbackDetail, undefined, undefined);
+      }
     }
-    return body as T;
+    return (await response.json()) as T;
   } catch (parseError) {
     throw new ApiError(
-      response.status,
-      `Request failed (${response.status})`,
+      (parseError instanceof Response ? parseError.status : 0) || 0,
+      `Request failed (${(parseError instanceof Response ? parseError.status : 'unknown')})`,
       undefined,
-      { error: String(parseError) } as Record<string, unknown>,
+      undefined,
     );
   }
 }

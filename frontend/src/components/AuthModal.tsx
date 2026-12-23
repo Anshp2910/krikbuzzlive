@@ -60,7 +60,7 @@ export function AuthModal({
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError('Unable to reach server. Please try again.');
+        setError(err instanceof Error ? err.message : 'Unable to reach server. Please try again.');
       }
     } finally {
       setSubmitting(false);
