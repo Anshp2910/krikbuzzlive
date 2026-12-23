@@ -8,7 +8,7 @@ import {
   Scoreboard,
 } from '@/types/match';
 
-const DEFAULT_BACKEND_URL = 'https://krikbuzzlive.onrender.com'; // redeploy trigger 2026-12-23
+const DEFAULT_BACKEND_URL = 'https://krikbuzzlive.onrender.com'; // redeploy trigger 2026-12-23 v2
 
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
