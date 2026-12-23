@@ -6,6 +6,8 @@ import {
   fetchLeaderboard,
   fetchMatches,
   WS_URL,
+  API_URL,
+  FALLBACK_BACKEND_URL,
 } from '@/lib/api';
 import {
   Ball,

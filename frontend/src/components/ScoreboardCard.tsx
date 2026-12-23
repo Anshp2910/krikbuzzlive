@@ -142,7 +142,7 @@ export function ScoreboardCard({
                 className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2 py-1 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-50"
               >
                 <Play className="h-3 w-3" aria-hidden="true" />
-                <span className="hidden sm:inline">Next Ball</span>
+                <span>Next Ball</span>
               </button>
             )}
 

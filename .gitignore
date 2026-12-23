@@ -11,3 +11,5 @@ dist
 # OS files
 Thumbs.db
 
+.vercel
+.env*

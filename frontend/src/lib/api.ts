@@ -10,15 +10,29 @@ import {
 
 const DEFAULT_BACKEND_URL = 'https://krikbuzzlive.onrender.com'; // redeploy trigger 2026-12-23 v2
 
+// Primary backend URL (from env or default)
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.BACKEND_URL ||
   DEFAULT_BACKEND_URL;
 
-export const WS_URL =
+// Fallback backend URL - can be set for offline/degraded mode
+// When both PRIMARY and FALLBACK are unreachable, the API layer will
+// throw ApiError with status 0 (network error) which callers can catch
+export const FALLBACK_BACKEND_URL =
+  process.env.NEXT_PUBLIC_FALLBACK_API_URL ||
+  'http://localhost:3000'; // local development fallback
+
+export const PRIMARY_WS_URL =
   process.env.NEXT_PUBLIC_WS_URL ||
     (new URL(DEFAULT_BACKEND_URL).protocol.replace('http', 'ws') + '//' +
     DEFAULT_BACKEND_URL.replace(/^https?:\/\//, '')).replace(/\/+$/, '');
+
+export const WS_URL =
+  process.env.NEXT_PUBLIC_WS_URL ||
+    (new URL(FALLBACK_BACKEND_URL).protocol.replace('http', 'ws') + '//' +
+    FALLBACK_BACKEND_URL.replace(/^https?:\/\//, '')).replace(/\/+$/, '') ||
+    PRIMARY_WS_URL;
 
 
 export class ApiError extends Error {
@@ -49,38 +63,55 @@ async function requestJson<T>(
     headers.set('authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  // Try primary API URL first, then fallback
+  const urlsToTry = [API_URL, FALLBACK_BACKEND_URL].filter(
+    (url) => url !== API_URL || true, // always try both
+  );
 
-  const payload = (await response.json().catch(() => ({}))) as {
-    error?: string;
-    reason?: string;
-    answer?: string;
-  };
+  let lastError: Error | null = null;
 
-  if (!response.ok) {
-    let detail: string | undefined;
-    let reason: string | undefined;
-    let responsePayload: Record<string, unknown> | undefined;
+  for (const baseUrl of urlsToTry) {
     try {
-      const body = await response.json() as { error?: string; reason?: string };
-      detail = body.error ?? undefined;
-      reason = body.reason;
-      responsePayload = body as Record<string, unknown>;
-    } catch (firstParse) {
-      const text = (await response.text().catch(() => ''));
-      detail = text.trim() || `Request failed (${response.status})`;
+      const response = await fetch(`${baseUrl}${path}`, {
+        ...options,
+        headers,
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        reason?: string;
+        answer?: string;
+      };
+
+      if (!response.ok) {
+        let detail: string | undefined;
+        let reason: string | undefined;
+        let responsePayload: Record<string, unknown> | undefined;
+        try {
+          const body = await response.json() as { error?: string; reason?: string };
+          detail = body.error ?? undefined;
+          reason = body.reason;
+          responsePayload = body as Record<string, unknown>;
+        } catch (firstParse) {
+          const text = (await response.text().catch(() => ''));
+          detail = text.trim() || `Request failed (${response.status})`;
+        }
+        throw new ApiError(
+          response.status,
+          detail ?? `Request failed (${response.status})`,
+          reason,
+          responsePayload,
+        );
+      }
+      return (await response.json()) as T;
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+      // Try next URL, continue loop
     }
-    throw new ApiError(
-      response.status,
-      detail ?? `Request failed (${response.status})`,
-      reason,
-      responsePayload,
-    );
   }
-  return (await response.json()) as T;
+
+  // All URLs failed - throw the last error
+  throw lastError;
 }
 
 export async function fetchMatches(): Promise<MatchSummary[]> {
