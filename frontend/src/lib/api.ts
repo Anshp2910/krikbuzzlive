@@ -16,23 +16,16 @@ export const API_URL =
   process.env.BACKEND_URL ||
   DEFAULT_BACKEND_URL;
 
-// Fallback backend URL - can be set for offline/degraded mode
-// When both PRIMARY and FALLBACK are unreachable, the API layer will
-// throw ApiError with status 0 (network error) which callers can catch
-export const FALLBACK_BACKEND_URL =
-  process.env.NEXT_PUBLIC_FALLBACK_API_URL ||
-  'http://localhost:3000'; // local development fallback
+// Optional secondary backend, only used when explicitly configured via
+// NEXT_PUBLIC_FALLBACK_API_URL. Without the env var there is no fallback so
+// we never send production traffic to localhost.
+export const FALLBACK_BACKEND_URL = process.env.NEXT_PUBLIC_FALLBACK_API_URL || '';
 
-export const PRIMARY_WS_URL =
-  process.env.NEXT_PUBLIC_WS_URL ||
-    (new URL(DEFAULT_BACKEND_URL).protocol.replace('http', 'ws') + '//' +
-    DEFAULT_BACKEND_URL.replace(/^https?:\/\//, '')).replace(/\/+$/, '');
+function toWsUrl(httpUrl: string): string {
+  return httpUrl.replace(/^https/, 'wss').replace(/\/+$/, '');
+}
 
-export const WS_URL =
-  process.env.NEXT_PUBLIC_WS_URL ||
-    (new URL(FALLBACK_BACKEND_URL).protocol.replace('http', 'ws') + '//' +
-    FALLBACK_BACKEND_URL.replace(/^https?:\/\//, '')).replace(/\/+$/, '') ||
-    PRIMARY_WS_URL;
+export const WS_URL = process.env.NEXT_PUBLIC_WS_URL || toWsUrl(API_URL);
 
 
 export class ApiError extends Error {
@@ -63,55 +56,62 @@ async function requestJson<T>(
     headers.set('authorization', `Bearer ${token}`);
   }
 
-  // Try primary API URL first, then fallback
-  const urlsToTry = [API_URL, FALLBACK_BACKEND_URL].filter(
-    (url) => url !== API_URL || true, // always try both
-  );
+  // Try the primary API URL first; only fall back to the secondary URL on a
+  // network-level failure. HTTP error responses (4xx/5xx) are surfaced
+  // immediately instead of being masked by a second, unrelated failure.
+  const urlsToTry = FALLBACK_BACKEND_URL && FALLBACK_BACKEND_URL !== API_URL
+    ? [API_URL, FALLBACK_BACKEND_URL]
+    : [API_URL];
 
   let lastError: Error | null = null;
 
-  for (const baseUrl of urlsToTry) {
+  for (const [index, baseUrl] of urlsToTry.entries()) {
     try {
       const response = await fetch(`${baseUrl}${path}`, {
         ...options,
         headers,
       });
 
-      const payload = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        reason?: string;
-        answer?: string;
-      };
+      const rawBody = await response.text();
+      let payload: Record<string, unknown> = {};
+      if (rawBody) {
+        try {
+          payload = JSON.parse(rawBody) as Record<string, unknown>;
+        } catch {
+          payload = {};
+        }
+      }
 
       if (!response.ok) {
-        let detail: string | undefined;
-        let reason: string | undefined;
-        let responsePayload: Record<string, unknown> | undefined;
-        try {
-          const body = await response.json() as { error?: string; reason?: string };
-          detail = body.error ?? undefined;
-          reason = body.reason;
-          responsePayload = body as Record<string, unknown>;
-        } catch (firstParse) {
-          const text = (await response.text().catch(() => ''));
-          detail = text.trim() || `Request failed (${response.status})`;
-        }
+        const detail =
+          typeof payload.error === 'string' && payload.error
+            ? payload.error
+            : typeof payload.reason === 'string' && payload.reason
+              ? payload.reason
+              : rawBody.trim() || `Request failed (${response.status})`;
         throw new ApiError(
           response.status,
-          detail ?? `Request failed (${response.status})`,
-          reason,
-          responsePayload,
+          detail,
+          typeof payload.reason === 'string' ? payload.reason : undefined,
+          payload,
         );
       }
-      return (await response.json()) as T;
+
+      return payload as T;
     } catch (err) {
+      if (err instanceof ApiError) {
+        // The server answered; this is the real error, never retry.
+        throw err;
+      }
       lastError = err instanceof Error ? err : new Error(String(err));
-      // Try next URL, continue loop
+      // Network failure on the last candidate URL: fall through and throw.
+      if (index === urlsToTry.length - 1) {
+        throw lastError;
+      }
     }
   }
 
-  // All URLs failed - throw the last error
-  throw lastError;
+  throw lastError ?? new Error('Request failed');
 }
 
 export async function fetchMatches(): Promise<MatchSummary[]> {
