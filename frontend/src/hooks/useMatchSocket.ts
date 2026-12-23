@@ -6,8 +6,6 @@ import {
   fetchLeaderboard,
   fetchMatches,
   WS_URL,
-  API_URL,
-  FALLBACK_BACKEND_URL,
 } from '@/lib/api';
 import {
   Ball,
@@ -98,6 +96,10 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
   const [status, setStatus] = useState<WsConnectionStatus>('CONNECTING');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [match, setMatch] = useState<MatchSummary | null>(null);
+  // Always-current mirror of `match`: the WS reconnect closures are created
+  // once per effect run and must not read a stale value from that render.
+  const matchRef = useRef<MatchSummary | null>(null);
+  matchRef.current = match;
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null);
   const [balls, setBalls] = useState<Ball[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -169,8 +171,6 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       const jitter = Math.floor(Math.random() * 400);
       reconnectTimerRef.current = setTimeout(connect, baseDelay + jitter);
     };
-
-    let connect: () => void;
 
     const cached = readCachedSnapshot(matchId);
     const storedSeq = readStoredSeq(matchId);
@@ -267,7 +267,7 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       }
     };
 
-    connect = () => {
+    const connect = () => {
       if (unmountedRef.current) return;
 
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -289,7 +289,7 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       // cached snapshot so the app does not sit on a hard OFFLINE badge.
       const shouldStayReconnecting =
         reconnectAttemptRef.current < 3 ||
-        match === null;
+        matchRef.current === null;
       setStatus(shouldStayReconnecting ? 'RECONNECTING' : 'OFFLINE');
 
       const wsUrl = `${WS_URL}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
@@ -329,7 +329,7 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
         reconnectAttemptRef.current += 1;
 
         const shouldStayReconnecting =
-          attempt < 3 || match === null;
+          attempt < 3 || matchRef.current === null;
         setStatus(shouldStayReconnecting ? 'RECONNECTING' : 'OFFLINE');
 
         const baseDelay = Math.min(1000 * 2 ** attempt, 15_000);
