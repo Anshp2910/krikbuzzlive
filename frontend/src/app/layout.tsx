@@ -2,6 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import { PwaRegistrar } from '@/components/PwaRegistrar';
 import './globals.css';
 
+// Site origin for OG/Twitter metadata. Set NEXT_PUBLIC_SITE_URL on Vercel if
+// the domain changes; the default is the current production deployment.
+const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://frontend-eight-kappa-abxzud278w.vercel.app/'
+).replace(/\/+$/, '');
+const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
+
 export const metadata: Metadata = {
   title: 'Krikbuzz | Real-Time Cricket Match Centre',
   description:
@@ -10,10 +17,10 @@ export const metadata: Metadata = {
     title: 'Krikbuzz | Live Cricket Scoreboard & Predictions',
     description:
       'Live ball-by-ball cricket scoreboard, over predictions, fan chat, and grounded AI match insights.',
-    url: 'https://frontend-eight-kappa-abxzud278w.vercel.app/',
+    url: `${SITE_URL}/`,
     images: [
       {
-        url: 'https://frontend-eight-kappa-abxzud278w.vercel.app/og-image.png',
+        url: OG_IMAGE_URL,
         width: 1200,
         height: 630,
         alt: 'Krikbuzz - Live Cricket Scoreboard',
@@ -26,8 +33,16 @@ export const metadata: Metadata = {
     title: 'Krikbuzz | Live Cricket Scoreboard & Predictions',
     description:
       'Live ball-by-ball cricket scoreboard, over predictions, fan chat, and grounded AI match insights.',
-    images: ['https://frontend-eight-kappa-abxzud278w.vercel.app/og-image.png'],
+    images: [OG_IMAGE_URL],
   },
+  icons: [
+    {
+      url: '/icons/icon.svg',
+      sizes: 'any',
+      type: 'image/svg+xml',
+      purpose: 'any maskable',
+    },
+  ],
   manifest: '/manifest.json',
 };
 

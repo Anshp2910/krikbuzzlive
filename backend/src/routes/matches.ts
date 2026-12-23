@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { getDb, startSession } from '../db/mongodb';
 import { redis as defaultRedisClient } from '../lib/redis';
 import { AuthenticatedRequest, requireAdmin, requireAuth } from '../middleware/auth';
-import { calculateScoreboard, ScoreboardBallInput, ExtraType } from '../services/scoreboard';
+import { ExtraType } from '../services/scoreboard';
 import {
   formatPredictionBucket,
   getMatchLeaderboard,
@@ -13,6 +13,7 @@ import {
 } from '../services/predictions';
 import {
   checkChatRateLimit,
+  checkRateLimit,
   RateLimitRedisClient,
 } from '../services/rateLimit';
 import { AiService, getAiService as getDefaultAiService } from '../services/ai';
@@ -25,7 +26,6 @@ import {
   simulateNextBall,
   MatchNotFoundError,
   MatchCompletedError,
-  SimulatorDependencies,
 } from '../services/simulator';
 
 const EXTRA_TYPE_VALUES = ['NONE', 'WIDE', 'NO_BALL', 'BYE', 'LEG_BYE'] as const;
@@ -65,6 +65,9 @@ const askBodySchema = z.object({
     .min(1, 'Question cannot be empty')
     .max(500, 'Question cannot exceed 500 characters'),
 });
+
+const ASK_RATE_LIMIT_MAX = 10;
+const ASK_RATE_LIMIT_WINDOW_SECONDS = 60;
 
 export interface ChatDependencies {
   redisClient?: RateLimitRedisClient;
@@ -141,6 +144,7 @@ export interface ChatMessageDocument {
   _id: ObjectId;
   matchId: string;
   userId: string;
+  userName?: string;
   text: string;
   createdAt: Date;
 }
@@ -325,6 +329,19 @@ export function createMatchesRouter(
         return;
       }
 
+      // Friendly duplicate check; the unique index on
+      // (matchId, userId, innings, over) is the race-safe backstop.
+      const existingPrediction = await matchesDb.prediction.findOne({
+        matchId,
+        userId,
+        innings,
+        over,
+      });
+      if (existingPrediction) {
+        res.status(409).json({ error: 'Prediction already submitted for this over' });
+        return;
+      }
+
       const bucketValue = parsePredictionBucket(parsed.data.bucket);
       if (!bucketValue) {
         res.status(400).json({ error: 'Invalid bucket' });
@@ -349,6 +366,16 @@ export function createMatchesRouter(
         },
       });
     } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code?: number }).code === 11000
+      ) {
+        // Unique index violation: concurrent double-submit.
+        res.status(409).json({ error: 'Prediction already submitted for this over' });
+        return;
+      }
       console.error('[matches/predictions] error:', error);
       res.status(500).json({ error: 'Internal server error' });
     }
@@ -358,19 +385,16 @@ export function createMatchesRouter(
     const matchId = String(req.params.id);
 
     try {
-      if (!/^[0-9a-fA-F]{24}$/.test(matchId)) {
-        res.status(404).json({ error: `Match "${matchId}" not found` });
-        return;
-      }
-      const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
+      const match = await findMatchBySlugOrId(matchesDb.match, matchId);
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
         return;
       }
 
+      const resolvedMatchId = match.slug ?? match._id.toHexString();
       const leaderboard = await getMatchLeaderboard(
         { predictionCollection: matchesDb.prediction },
-        matchId,
+        resolvedMatchId,
         20,
       );
       res.status(200).json({ leaderboard });
@@ -384,18 +408,16 @@ export function createMatchesRouter(
     const matchId = String(req.params.id);
 
     try {
-      if (!/^[0-9a-fA-F]{24}$/.test(matchId)) {
-        res.status(404).json({ error: `Match "${matchId}" not found` });
-        return;
-      }
-      const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
+      const match = await findMatchBySlugOrId(matchesDb.match, matchId);
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
         return;
       }
 
+      const resolvedMatchId = match.slug ?? match._id.toHexString();
+
       const recent = await matchesDb.chatMessage
-        .find({ matchId })
+        .find({ matchId: resolvedMatchId })
         .sort({ createdAt: -1 })
         .limit(50)
         .toArray();
@@ -409,7 +431,7 @@ export function createMatchesRouter(
             id: doc._id.toHexString(),
             matchId: doc.matchId,
             userId: doc.userId,
-            userName: (req as unknown as { user?: { name?: string } }).user?.name ?? 'anonymous',
+            userName: doc.userName ?? 'anonymous',
             text: doc.text,
             createdAt: doc.createdAt.toISOString(),
           };
@@ -436,11 +458,7 @@ export function createMatchesRouter(
     const text = parsed.data.text;
 
     try {
-      if (!/^[0-9a-fA-F]{24}$/.test(matchId)) {
-        res.status(404).json({ error: `Match "${matchId}" not found` });
-        return;
-      }
-      const match = await matchesDb.match.findOne({ _id: new ObjectId(matchId) });
+      const match = await findMatchBySlugOrId(matchesDb.match, matchId);
       if (!match) {
         res.status(404).json({ error: `Match "${matchId}" not found` });
         return;
@@ -467,10 +485,12 @@ export function createMatchesRouter(
         return;
       }
 
+      const resolvedMatchId = match.slug ?? match._id.toHexString();
       const savedDoc = await matchesDb.chatMessage.insertOne({
         _id: new ObjectId(),
-        matchId,
+        matchId: resolvedMatchId,
         userId: user.id,
+        userName: user.name,
         text,
         createdAt: new Date(),
       });
@@ -506,6 +526,22 @@ export function createMatchesRouter(
     }
 
     try {
+      // The AI endpoints cost money per call and are unauthenticated, so they
+      // are rate limited per IP before any AI work happens.
+      const rateLimit = await checkRateLimit(
+        'ask',
+        req.ip ?? 'unknown',
+        chatDeps.redisClient ?? defaultRedisClient,
+        ASK_RATE_LIMIT_MAX,
+        ASK_RATE_LIMIT_WINDOW_SECONDS,
+      );
+      if (!rateLimit.allowed) {
+        res.status(429).json({
+          error: `Rate limit exceeded: max ${ASK_RATE_LIMIT_MAX} questions per minute`,
+        });
+        return;
+      }
+
       const ai = chatDeps.ai ?? getDefaultAiService();
       const answer = await ai.askMatch(matchId, parsed.data.question);
       if (answer === null) {
@@ -514,7 +550,6 @@ export function createMatchesRouter(
       }
 
       res.status(200).json({ answer });
-      console.log('[matches/ask] answered matchId:', matchId, 'answer:', answer.slice(0, 300));
     } catch (error) {
       console.error('[matches/ask] error:', error);
       res.status(500).json({ error: 'Internal server error' });
@@ -522,5 +557,15 @@ export function createMatchesRouter(
   });
 
   return router;
+}
+
+async function findMatchBySlugOrId(
+  matchCollection: Collection<MatchDocument>,
+  matchId: string,
+): Promise<MatchDocument | null> {
+  if (/^[0-9a-fA-F]{24}$/.test(matchId)) {
+    return matchCollection.findOne({ _id: new ObjectId(matchId) });
+  }
+  return matchCollection.findOne({ slug: matchId });
 }
 

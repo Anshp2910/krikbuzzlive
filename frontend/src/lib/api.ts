@@ -8,13 +8,16 @@ import {
   Scoreboard,
 } from '@/types/match';
 
+import { BACKEND_API_BASE } from './backendBase';
+
 const DEFAULT_BACKEND_URL = 'https://krikbuzzlive.onrender.com'; // redeploy trigger 2026-12-23 v2
 
 // Primary backend URL (from env or default)
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.BACKEND_URL ||
-  DEFAULT_BACKEND_URL;
+  DEFAULT_BACKEND_URL ||
+  BACKEND_API_BASE;
 
 // Optional secondary backend, only used when explicitly configured via
 // NEXT_PUBLIC_FALLBACK_API_URL. Without the env var there is no fallback so
