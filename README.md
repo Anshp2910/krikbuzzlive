@@ -71,10 +71,10 @@ A live cricket match centre with ball-by-ball scoring, over predictions, fan cha
 
 ## AI Usage
 
-- **Model**: `gemini-2.5-flash` (Google GenAI)
+- **Model**: `nvidia/nemotron-3.5-sweepstar` (NVIDIA)
 - **Ask AI endpoint**: `POST /api/matches/:id/ask` — sends `MATCH_DATA` JSON + user question
 - **Prompt strictness**: Answer strictly using ONLY provided `MATCH_DATA`. If data is missing, reply: `I don't have enough data in the current match record to answer that.`
-- **Moderation**: Dual-layer — fast keyword precheck + Gemini AI moderation (`gemini-2.5-flash:generateContent`)
+- **Moderation**: Dual-layer — fast keyword precheck + NVIDIA AI moderation (`nvidia/nemotron-3.5-sweepstar` for Ask AI; NVIDIA Moderations API for text moderation)
 - **Fallback**: All AI generations fall back to handcrafted deterministic text if the model fails or times out
 - **No hallucination**: System prompt explicitly forbids inventing, estimating, or extrapolating any number, player name, or stat not in the match record
 

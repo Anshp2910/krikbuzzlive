@@ -15,11 +15,11 @@ import {
   checkChatRateLimit,
   RateLimitRedisClient,
 } from '../services/rateLimit';
+import { AiService, getAiService as getDefaultAiService } from '../services/ai';
 import {
-  moderateChatMessage,
+  getModerationService,
   ModerationOptions,
 } from '../services/moderation';
-import { AiService, getAiService as getDefaultAiService } from '../services/ai';
 import { ReplaySafeWsHub, wsHub as defaultWsHub } from '../services/wsHub';
 import {
   simulateNextBall,
@@ -457,7 +457,8 @@ export function createMatchesRouter(
         return;
       }
 
-      const moderation = await moderateChatMessage(text, chatDeps.moderationOptions);
+      const service = getModerationService();
+      const moderation = await service.moderate(text);
       if (moderation.flagged) {
         res.status(422).json({
           error: 'Message blocked by moderation',
@@ -512,6 +513,9 @@ export function createMatchesRouter(
         return;
       }
 
+      if (answer === null || answer.startsWith('Unable to reach Krikbuzz AI')) {
+        console.warn('[matches/ask] answer was empty or fallback:', answer);
+      }
       res.status(200).json({ answer });
     } catch (error) {
       console.error('[matches/ask] error:', error);

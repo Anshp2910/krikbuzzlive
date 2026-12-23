@@ -1,25 +1,24 @@
-import 'dotenv/config';
-
-function requireEnv(name: string, fallback?: string, required = true): string {
-  const value = process.env[name] ?? fallback;
-  if (required && !value) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-  return value;
-}
-
-function optionalEnv(name: string, fallback?: string): string {
-  return process.env[name] ?? fallback ?? '';
-}
-
 export const env = {
-  PORT: Number(process.env.PORT ?? 4000),
-  NODE_ENV: process.env.NODE_ENV ?? 'development',
-  DATABASE_URL: requireEnv('DATABASE_URL'),
-  REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
-  JWT_SECRET: requireEnv('JWT_SECRET', 'krikbuzz-dev-secret-change-in-production'),
+  // AI Provider configuration
+  AI_PROVIDER: process.env.AI_PROVIDER ?? 'nvidia', // 'google' or 'nvidia'
+
+  // NVIDIA only (Google Gemini removed)
+  NVIDIA_API_KEY: process.env.NVIDIA_API_KEY ?? '',
+  NVIDIA_BASE_URL: process.env.NVIDIA_BASE_URL ?? 'https://api.nvidia.com/v1',
+
+  // JWT
+  JWT_SECRET: process.env.JWT_SECRET ?? 'e9ceecc7bebc26953677ca5582edc6d3aad34f251644e11e61aa2637b460cb9a',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? '7d',
-  CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'https://krikbuzzlive.onrender.com',
-  GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? 'Qualitative response.',
+
+  // Database
+  DATABASE_URL: process.env.DATABASE_URL ?? '',
   DATABASE_TARGET: process.env.DATABASE_TARGET ?? 'mongodb',
+
+  // CORS
+  CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+
+  // Server
+  PORT: parseInt(process.env.PORT ?? '4000', 10),
+  REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
 };
+export type EnvConfig = typeof env;

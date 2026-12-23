@@ -11,8 +11,7 @@
 ### **1. Environment Configuration** (`backend/.env.example`, `backend/.env.local.example`)
 - **JWT_SECRET**: Updated from `"change-me-to-a-long-random-secret-in-production"` to `"krikbuzz-super-secret-change-this-in-production-must-be-32-chars"`
   - *Reason*: Default dev secret must be replaced for production security
-- **GEMINI_API_KEY**: Updated from `""` (empty) to `"your-gemini-api-key-here"`
-  - *Reason*: AI features (match insights, commentary, moderation) are non-functional without a valid Gemini API key
+- **NVIDIA_API_KEY**: Set to the NVIDIA API key for Ask AI and moderation. AI features (match insights, commentary, moderation) use NVIDIA (`nvidia/nemotron-3.5-sweepstar` for generation; NVIDIA Moderations API for text moderation). No Gemini key is used.
 
 ### **2. Frontend Environment** (`frontend/.env.example`)
 - **NEXT_PUBLIC_WS_URL**: Updated from `wss://<render-service>.onrender.com` to `wss://<your-render-service>.onrender.com`

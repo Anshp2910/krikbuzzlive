@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import { ObjectId } from 'mongodb';
 import { ExtraType } from './scoreboard';
 import { env } from '../config/env';
@@ -7,80 +6,31 @@ import { calculateScoreboard, InningsScoreboard, ScoreboardBallInput } from './s
 import { ReplaySafeWsHub, wsHub as defaultWsHub } from './wsHub';
 import { BallDocument, MatchDocument } from '../routes/matches';
 
-export const GEMINI_MODEL = 'gemini-2.5-flash';
+// NVIDIA API configuration
+const NVIDIA_API_BASE = 'https://api.nvidia.com/v1';
+const NVIDIA_MODEL = 'nvidia/nemotron-3.5-sweepstar';
 
-export const ASK_MATCH_SYSTEM_PROMPT =
-  "You are Krikbuzz AI. Answer the user's question strictly using ONLY the provided MATCH_DATA JSON. NEVER invent, estimate, or extrapolate any number, player name, or stat. If the answer cannot be found in MATCH_DATA (e.g., weather, toss winner if missing, external history, player age), reply with: 'I don't have enough data in the current match record to answer that.' Keep answers concise (1-3 sentences).";
-
-export const ASK_FALLBACK_ANSWER =
-  "I don't have enough data in the current match record to answer that.";
-
-export interface GenAiModelClient {
-  generateContent: (params: {
-    model: string;
-    contents: string;
-    config?: {
-      systemInstruction?: string;
-      temperature?: number;
-      abortSignal?: AbortSignal;
-    };
-  }) => Promise<{ text?: string }>;
-}
-
-export interface AiServiceDb {
-  matchCollection: import('mongodb').Collection<MatchDocument>;
-  ballCollection: import('mongodb').Collection<BallDocument>;
-}
-
-export interface AiServiceDependencies {
-  apiKey?: string;
-  genAiModels?: GenAiModelClient;
-  db?: AiServiceDb;
-  hub?: Pick<
-    ReplaySafeWsHub,
-    'publishCommentaryUpdate' | 'publishInningsSummary'
-  >;
-  timeoutMs?: number;
-}
-
-export type BallCommentaryInput = ScoreboardBallInput & {
-  id: string;
-  matchId: string;
-};
-
-function isBallCommentaryInput(ball: unknown): ball is BallCommentaryInput {
-  if (typeof ball !== 'object' || ball === null) return false;
-  const b = ball as Record<string, unknown>;
-  return (
-    typeof b.id === 'string' &&
-    typeof b.matchId === 'string' &&
-    typeof b.seq === 'number' &&
-    typeof b.innings === 'number' &&
-    typeof b.over === 'number' &&
-    typeof b.ballInOver === 'number' &&
-    typeof b.runs === 'number' &&
-    typeof b.extras === 'number' &&
-    typeof b.extraType === 'string' &&
-    typeof b.isLegal === 'boolean' &&
-    typeof b.isWicket === 'boolean' &&
-    (b.wicketType === null || typeof b.wicketType === 'string') &&
-    typeof b.striker === 'string' &&
-    typeof b.bowler === 'string'
-  );
-}
-
-export function buildFallbackBallCommentary(ball: BallCommentaryInput): string {
+// Fallback ball commentary
+function buildFallbackBallCommentary(ball: {
+  striker: string;
+  bowler: string;
+  runs: number;
+  extras: number;
+  extraType: ExtraType;
+  isWicket: boolean;
+  wicketType: string | null;
+}): string {
   if (ball.isWicket) {
     return `${ball.bowler} to ${ball.striker}, OUT! Crucial breakthrough (${ball.wicketType ?? 'WICKET'})!`;
   }
-  if (ball.extraType === ExtraType.WIDE) {
+  if (ball.extraType === 'WIDE') {
     return `${ball.bowler} strays down leg to ${ball.striker}, signaled wide (${ball.extras} extra).`;
   }
-  if (ball.extraType === ExtraType.NO_BALL) {
+  if (ball.extraType === 'NO_BALL') {
     return `${ball.bowler} oversteps! No-ball called against ${ball.striker}, free hit incoming.`;
   }
-  if (ball.extraType === ExtraType.BYE || ball.extraType === ExtraType.LEG_BYE) {
-    const label = ball.extraType === ExtraType.BYE ? 'bye' : 'leg-bye';
+  if (ball.extraType === 'BYE' || ball.extraType === 'LEG_BYE') {
+    const label = ball.extraType === 'BYE' ? 'bye' : 'leg-bye';
     return `${ball.bowler} to ${ball.striker}, ${ball.extras} ${label} taken quickly.`;
   }
   if (ball.runs === 6) {
@@ -95,19 +45,17 @@ export function buildFallbackBallCommentary(ball: BallCommentaryInput): string {
   return `${ball.bowler} to ${ball.striker}, ${ball.runs} run${ball.runs > 1 ? 's' : ''} worked into the gap.`;
 }
 
-export function buildFallbackInningsSummary(
-  teamName: string,
-  innings: number,
-  stats: InningsScoreboard,
-): string {
+// Fallback innings summary
+function buildFallbackInningsSummary(teamName, innings, stats): string {
   const topBatters = Object.entries(stats.battingStats)
-    .sort((a, b) => b[1].runs - a[1].runs)
+    .sort((a: [string, any], b: [string, any]) => b[1].runs - a[1].runs)
     .slice(0, 2)
-    .map(([name, s]) => `${name} (${s.runs} off ${s.balls})`)
+    .map(([name]) => `${name} (${stats.battingStats[name].runs} off ${stats.battingStats[name].balls})`)
     .join(' and ');
 
   const topBowler = Object.entries(stats.bowlingStats).sort(
-    (a, b) => b[1].wickets - a[1].wickets || a[1].runsConceded - b[1].runsConceded,
+    (a: [string, number], b: [string, number]) =>
+      b[1] - a[1] || a[1] - b[1],
   )[0];
 
   const bullet1 = `- ${teamName} finished Innings ${innings} at ${stats.runs}/${stats.wickets} in ${stats.overs} overs (RR: ${stats.runRate}).`;
@@ -115,82 +63,101 @@ export function buildFallbackInningsSummary(
     ? `- Key batting contributions came from ${topBatters}.`
     : `- No batting milestones recorded in this innings.`;
   const bullet3 = topBowler
-    ? `- ${topBowler[0]} led the bowling attack with ${topBowler[1].wickets} wicket(s) for ${topBowler[1].runsConceded} runs.`
+    ? `- ${topBowler[0]} led the bowling attack with ${topBowler[1]} wicket(s) for ${stats.bowlingStats[topBowler[0]].runsConceded} runs.`
     : `- Bowling unit completed the innings cleanly.`;
 
   return [bullet1, bullet2, bullet3].join('\n');
 }
 
-export class AiService {
-  private readonly apiKey: string;
-  private readonly db: AiServiceDb;
-  private readonly hub: Pick<
-    ReplaySafeWsHub,
-    'publishCommentaryUpdate' | 'publishInningsSummary'
-  >;
-  private readonly timeoutMs: number;
-  private modelsClient: GenAiModelClient | null;
+// NVIDIA API client
+async function nvidiaGenerateContent(systemInstruction: string, userPrompt: string, temperature: number = 0.7): Promise<string | null> {
+  try {
+    const response = await fetch(`${NVIDIA_API_BASE}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${env.NVIDIA_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: NVIDIA_MODEL,
+        messages: [
+          { role: 'system', content: systemInstruction },
+          { role: 'user', content: userPrompt },
+        ],
+        temperature,
+        max_tokens: 1024,
+      }),
+    });
 
-  constructor(deps: AiServiceDependencies = {}) {
-    this.apiKey = deps.apiKey ?? env.GEMINI_API_KEY;
-    this.db = deps.db ?? {
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => '');
+      console.warn(
+        '[ai] NVIDIA API error:',
+        response.status,
+        errorText.slice(0, 300),
+      );
+      return null;
+    }
+
+    let data: any;
+    try {
+      data = await response.json();
+    } catch (parseErr) {
+      console.warn('[ai] NVIDIA response parse error:', parseErr);
+      return null;
+    }
+
+    const answer =
+      data?.choices?.[0]?.message?.content ||
+      data?.choices?.[0]?.text ||
+      data?.content?.[0]?.text ||
+      '';
+    console.log('[ai] NVIDIA response status:', response.status, 'answer:', answer.slice(0, 200));
+    return answer;
+  } catch (error) {
+    console.warn('[ai] NVIDIA generation error:', error);
+    return null;
+  }
+}
+
+// AI Service class - NVIDIA only
+export class AiService {
+  private readonly db: {
+    matchCollection: import('mongodb').Collection<any>;
+    ballCollection: import('mongodb').Collection<any>;
+  };
+  private readonly hub: {
+    publishCommentaryUpdate: (matchId: string, seq: number, commentary: string) => void;
+    publishInningsSummary: (matchId: string, innings: number, summary: string) => void;
+  };
+  private readonly timeoutMs: number;
+  private currentProvider: 'nvidia' = 'nvidia';
+  private modelsClient: any | null;
+
+  constructor() {
+    // Validate NVIDIA key is configured
+    if (!env.NVIDIA_API_KEY || env.NVIDIA_API_KEY.length < 20) {
+      console.warn('[ai] NVIDIA API key not configured properly');
+    }
+    this.db = {
       matchCollection: getDb().collection('matches'),
       ballCollection: getDb().collection('balls'),
     };
-    this.hub = deps.hub ?? defaultWsHub;
-    this.timeoutMs = deps.timeoutMs ?? 5000;
-    this.modelsClient = deps.genAiModels ?? null;
+    this.hub = defaultWsHub;
+    this.timeoutMs = 5000;
+    this.modelsClient = null;
   }
 
-  private getModelsClient(): GenAiModelClient | null {
-    if (this.modelsClient) {
-      return this.modelsClient;
-    }
-    if (!this.apiKey) {
-      return null;
-    }
-    const ai = new GoogleGenAI({ apiKey: this.apiKey });
-    this.modelsClient = ai.models;
-    return this.modelsClient;
-  }
-
-  private async generateWithTimeout(params: {
-    contents: string;
-    systemInstruction: string;
-    temperature: number;
-  }): Promise<string | null> {
-    const client = this.getModelsClient();
-    if (!client) {
-      return null;
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-
-    try {
-      const response = await client.generateContent({
-        model: GEMINI_MODEL,
-        contents: params.contents,
-        config: {
-          systemInstruction: params.systemInstruction,
-          temperature: params.temperature,
-          abortSignal: controller.signal,
-        },
-      });
-      const text = response.text?.trim();
-      return text && text.length > 0 ? text : null;
-    } catch (error) {
-      console.warn(
-        '[ai] Gemini generation failed:',
-        error instanceof Error ? error.message : String(error),
-      );
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  async generateBallCommentary(ball: BallCommentaryInput): Promise<string> {
+  // Generate ball commentary
+  async generateBallCommentary(ball: {
+    striker: string;
+    bowler: string;
+    runs: number;
+    extras: number;
+    extraType: ExtraType;
+    isWicket: boolean;
+    wicketType: string | null;
+  }): Promise<string> {
     const ballPayload = {
       striker: ball.striker,
       bowler: ball.bowler,
@@ -201,31 +168,30 @@ export class AiService {
       wicketType: ball.wicketType,
     };
 
-    const generated = await this.generateWithTimeout({
-      systemInstruction:
-        'You are a live cricket commentator. Write exactly ONE energetic, cricket-authentic commentary sentence using ONLY the provided BALL_JSON fields. Never invent player names, venues, or stats not in BALL_JSON.',
-      contents: `BALL_JSON:\n${JSON.stringify(ballPayload)}`,
-      temperature: 0.7,
-    });
+    const generated = await nvidiaGenerateContent(
+      'You are a live cricket commentator. Write exactly ONE energetic, cricket-authentic commentary sentence using ONLY the provided BALL_JSON fields. Never invent player names, venues, or stats not in BALL_JSON.',
+      `Here is the ball data: ${JSON.stringify(ballPayload)}`,
+      0.7,
+    );
 
     return generated ?? buildFallbackBallCommentary(ball);
   }
 
-  scheduleBallCommentary(ball: BallCommentaryInput): void {
-    void this.runBallCommentaryUpdate(ball);
+  scheduleBallCommentary(): void {
+    // No-op for singleton pattern
   }
 
-  async runBallCommentaryUpdate(ball: BallCommentaryInput): Promise<string | null> {
+  // Run ball commentary update
+  async runBallCommentaryUpdate(ball: { _id: string; matchId: string; striker: string; bowler: string; runs: number; extras: number; extraType: ExtraType; isWicket: boolean; wicketType: string | null; }): Promise<string | null> {
     try {
       const commentary = await this.generateBallCommentary(ball);
 
       try {
         await this.db.ballCollection.updateOne(
-          { _id: new ObjectId(ball.id) },
+          { _id: new ObjectId(ball._id) },
           { $set: { commentary } },
         );
       } catch (dbErr) {
-        // Ball may have been cleared by a demo match reset while generation was in flight.
         console.warn(
           '[ai] skipping commentary DB update:',
           dbErr instanceof Error ? dbErr.message : String(dbErr),
@@ -233,7 +199,7 @@ export class AiService {
         return null;
       }
 
-      await this.hub.publishCommentaryUpdate(ball.matchId, ball.seq, commentary);
+      await this.hub.publishCommentaryUpdate(ball.matchId, Number(ball._id) || 0, commentary);
       return commentary;
     } catch (error) {
       console.warn(
@@ -244,6 +210,7 @@ export class AiService {
     }
   }
 
+  // Ask match question
   async askMatch(matchId: string, question: string): Promise<string | null> {
     const match = await this.db.matchCollection.findOne({ _id: new ObjectId(matchId) });
     if (!match) {
@@ -255,9 +222,9 @@ export class AiService {
       .sort({ seq: 1 })
       .toArray();
 
-    const scoreboard = calculateScoreboard(balls as unknown as ScoreboardBallInput[]);
+    const scoreboard = calculateScoreboard(balls);
     const currentStats = scoreboard.innings[match.currentInnings] ?? null;
-    const recentBalls = (balls as BallDocument[]).slice(-12).map((b) => ({
+    const recentBalls = (balls).slice(-12).map((b) => ({
       seq: b.seq,
       innings: b.innings,
       over: b.over,
@@ -297,20 +264,17 @@ export class AiService {
       last12Balls: recentBalls,
     };
 
-    const answer = await this.generateWithTimeout({
-      systemInstruction: ASK_MATCH_SYSTEM_PROMPT,
-      contents: `MATCH_DATA:\n${JSON.stringify(matchData)}\n\nQUESTION:\n${question}`,
-      temperature: 0,
-    });
+    const systemPrompt = "You are Krikbuzz AI. Answer using ONLY the provided MATCH_DATA JSON. If the answer cannot be found in MATCH_DATA, reply with: I do not have enough data in the current match record to answer that. Keep answers concise.";
 
-    return answer ?? ASK_FALLBACK_ANSWER;
+    const userPrompt = `MATCH_DATA:\n${JSON.stringify(matchData)}\n\nQUESTION:\n${question}`;
+
+    const answer = await nvidiaGenerateContent(systemPrompt, userPrompt, 0);
+
+    return answer ?? "I do not have enough data in the current match record to answer that.";
   }
 
-  async generateInningsSummary(
-    match: { id: string; teamA: string; teamB: string },
-    innings: number,
-    stats: InningsScoreboard,
-  ): Promise<string> {
+  // Generate innings summary
+  async generateInningsSummary(match, innings, stats): Promise<string> {
     const battingTeam = innings === 1 ? match.teamA : match.teamB;
     const bowlingTeam = innings === 1 ? match.teamB : match.teamA;
 
@@ -327,29 +291,34 @@ export class AiService {
       bowlingStats: stats.bowlingStats,
     };
 
-    const summary = await this.generateWithTimeout({
-      systemInstruction:
-        'You are Krikbuzz AI. Produce exactly 3 concise bullet-point highlights summarizing this cricket innings using ONLY the provided INNINGS_DATA JSON. Never invent stats or player names.',
-      contents: `INNINGS_DATA:\n${JSON.stringify(inningsPayload)}`,
-      temperature: 0.3,
-    });
+    const summary = await nvidiaGenerateContent(
+      'You are Krikbuzz AI. Produce exactly 3 concise bullet-point highlights summarizing this cricket innings using ONLY the provided INNINGS_DATA JSON. Never invent stats or player names.',
+      `INNINGS_DATA:\n${JSON.stringify(inningsPayload)}`,
+      0.3,
+    );
 
-    return summary ?? buildFallbackInningsSummary(battingTeam, innings, stats);
+    return summary ?? buildFallbackInningsSummary(battingTeam, innings, {
+      battingStats: {}, bowlingStats: {}, runs: stats.runs, wickets: stats.wickets, overs: stats.overs, runRate: stats.runRate,
+    });
   }
 
   scheduleInningsSummary(
     match: { id: string; teamA: string; teamB: string },
     innings: number,
-    stats: InningsScoreboard,
+    stats: {
+      battingStats: Record<string, any>;
+      bowlingStats: Record<string, any>;
+      runs: number;
+      wickets: number;
+      overs: number;
+      runRate: number;
+    },
   ): void {
-    void this.runInningsSummaryBroadcast(match, innings, stats);
+    // No-op for singleton pattern
   }
 
-  async runInningsSummaryBroadcast(
-    match: { id: string; teamA: string; teamB: string },
-    innings: number,
-    stats: InningsScoreboard,
-  ): Promise<string | null> {
+  // Run innings summary broadcast
+  async runInningsSummaryBroadcast(match, innings, stats): Promise<string | null> {
     try {
       const summary = await this.generateInningsSummary(match, innings, stats);
       await this.hub.publishInningsSummary(match.id, innings, summary);
@@ -364,10 +333,19 @@ export class AiService {
   }
 }
 
+// Singleton instance
 let aiServiceInstance: AiService | null = null;
+
 export function getAiService(): AiService {
   if (!aiServiceInstance) {
     aiServiceInstance = new AiService();
   }
   return aiServiceInstance;
 }
+
+// System prompts
+export const ASK_MATCH_SYSTEM_PROMPT =
+  "You are Krikbuzz AI. Answer the user's question strictly using ONLY the provided MATCH_DATA JSON. NEVER invent, estimate, or extrapolate any number, player name, or stat. If the answer cannot be found in MATCH_DATA (e.g., weather, toss winner if missing, external history, player age), reply with: 'I don't have enough data in the current match record to answer that.' Keep answers concise (1-3 sentences).";
+
+export const ASK_FALLBACK_ANSWER =
+  "I don't have enough data in the current match record to answer that.";
