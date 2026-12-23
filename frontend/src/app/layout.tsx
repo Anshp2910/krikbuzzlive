@@ -40,7 +40,6 @@ export const metadata: Metadata = {
       url: '/icons/icon.svg',
       sizes: 'any',
       type: 'image/svg+xml',
-      purpose: 'any maskable',
     },
   ],
   manifest: '/manifest.json',
