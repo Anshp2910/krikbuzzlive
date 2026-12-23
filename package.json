@@ -5,5 +5,9 @@
   "workspaces": [
     "backend",
     "frontend"
-  ]
+  ],
+  "scripts": {
+    "install": "npm install",
+    "build:frontend": "npm --workspace=frontend run build"
+  }
 }
