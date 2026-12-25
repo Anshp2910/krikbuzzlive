@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import fetch from 'node-fetch';
 
-const SSO_API_BASE = process.env.SSO_API_BASE_URL || 'https://vercel.com/sso-api';
+const SSO_API_BASE = (process.env.SSO_API_BASE_URL as string) || 'https://vercel.com/sso-api';
 
 export function ssoProxyRouter() {
   return async (req: Request, res: Response) => {
@@ -11,9 +11,13 @@ export function ssoProxyRouter() {
       // Copy all query params from the incoming request
       Object.entries(req.query).forEach(([key, value]) => {
         if (Array.isArray(value)) {
-          value.forEach(v => url.searchParams.append(key, v));
-        } else {
-          url.searchParams.set(key, value as string);
+          value.forEach(v => {
+            if (typeof v === 'string') {
+              url.searchParams.append(key, v);
+            }
+          });
+        } else if (typeof value === 'string') {
+          url.searchParams.set(key, value);
         }
       });
 
