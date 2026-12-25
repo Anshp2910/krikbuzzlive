@@ -14,7 +14,6 @@ $env:JWT_SECRET = $JwtSecret
 $env:DATABASE_URL = $MongoConnectionString
 $env:NODE_ENV = 'production'
 $env:PORT = $Port.ToString()
-$env:REDIS_URL = 'redis://localhost:6379'
 
 Write-Host "Starting backend for $TimeoutSeconds seconds with:"
 Write-Host "  DATABASE_URL = $MongoConnectionString"

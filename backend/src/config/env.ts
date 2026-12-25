@@ -28,7 +28,6 @@ export const env = {
 
   // Server
   PORT: parseInt(process.env.PORT ?? '4000', 10),
-  REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
 };
 
 export type EnvConfig = typeof env;

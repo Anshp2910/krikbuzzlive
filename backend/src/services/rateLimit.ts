@@ -1,10 +1,5 @@
-import type Redis from 'ioredis';
-import { redis as defaultRedis } from '../lib/redis';
-
 export const CHAT_RATE_LIMIT_MAX = 5;
 export const CHAT_RATE_LIMIT_WINDOW_SECONDS = 10;
-
-export type RateLimitRedisClient = Pick<Redis, 'status' | 'incr' | 'expire' | 'ttl'>;
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -12,49 +7,35 @@ export interface RateLimitResult {
   remaining: number;
 }
 
+// In-memory fixed-window store keyed by `krikbuzz:ratelimit:<scope>:<identifier>`.
+// Periodically prune expired entries so the map does not grow without bound.
 const memoryWindows = new Map<string, { count: number; expiresAt: number }>();
 
+function pruneExpiredWindows(now: number): void {
+  if (memoryWindows.size < 10_000) {
+    return;
+  }
+  for (const [key, entry] of memoryWindows) {
+    if (entry.expiresAt <= now) {
+      memoryWindows.delete(key);
+    }
+  }
+}
+
 /**
- * Fixed-window rate limiter keyed by `krikbuzz:ratelimit:<scope>:<identifier>`.
- *
- * Uses Redis when it is connected (shared across instances); otherwise falls
- * back to an in-memory window so the app keeps working in degraded/local mode.
- * Redis command failures also degrade to the in-memory window instead of
- * failing the request.
+ * Fixed-window rate limiter (single-instance, in-memory).
  */
 export async function checkRateLimit(
   scope: string,
   identifier: string,
-  redisClient: RateLimitRedisClient = defaultRedis,
   maxEvents: number = CHAT_RATE_LIMIT_MAX,
   windowSeconds: number = CHAT_RATE_LIMIT_WINDOW_SECONDS,
 ): Promise<RateLimitResult> {
   const key = `krikbuzz:ratelimit:${scope}:${identifier}`;
 
-  if (redisClient.status === 'ready') {
-    try {
-      const count = await redisClient.incr(key);
-      if (count === 1) {
-        await redisClient.expire(key, windowSeconds);
-      } else {
-        const ttl = await redisClient.ttl(key);
-        if (ttl === -1) {
-          await redisClient.expire(key, windowSeconds);
-        }
-      }
-
-      return {
-        allowed: count <= maxEvents,
-        count,
-        remaining: Math.max(0, maxEvents - count),
-      };
-    } catch {
-      // Redis dropped mid-command: fall through to the in-memory window.
-    }
-  }
-
-  // Fallback when Redis is not connected (e.g. degraded local startup).
   const now = Date.now();
+  pruneExpiredWindows(now);
+
   const existing = memoryWindows.get(key);
   if (!existing || existing.expiresAt <= now) {
     memoryWindows.set(key, {
@@ -78,9 +59,8 @@ export async function checkRateLimit(
 
 export async function checkChatRateLimit(
   userId: string,
-  redisClient: RateLimitRedisClient = defaultRedis,
   maxMessages: number = CHAT_RATE_LIMIT_MAX,
   windowSeconds: number = CHAT_RATE_LIMIT_WINDOW_SECONDS,
 ): Promise<RateLimitResult> {
-  return checkRateLimit('chat', userId, redisClient, maxMessages, windowSeconds);
+  return checkRateLimit('chat', userId, maxMessages, windowSeconds);
 }

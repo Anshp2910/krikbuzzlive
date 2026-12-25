@@ -1,9 +1,7 @@
-import { MongoClient, Db, ClientSession, Collection as MongoCollection, Document, FindCursor, ChangeStream } from 'mongodb';
+import { MongoClient, Db, ClientSession, Document } from 'mongodb';
 
 let client: MongoClient | null = null;
 let db: Db | null = null;
-
-type Collection = MongoCollection<Document>;
 
 /** In-memory placeholder used only when DATABASE_URL is not a MongoDB URI. */
 class MongoPlaceholderDb {

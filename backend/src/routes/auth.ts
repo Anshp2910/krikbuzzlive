@@ -4,7 +4,6 @@ import { ObjectId, Db, Collection } from 'mongodb';
 import { z } from 'zod';
 import { signAuthToken, AuthUser } from '../lib/jwt';
 import { checkRateLimit } from '../services/rateLimit';
-import { redis as defaultRedisClient } from '../lib/redis';
 
 const AUTH_RATE_LIMIT_MAX = 10;
 const AUTH_RATE_LIMIT_WINDOW_SECONDS = 60;
@@ -51,7 +50,6 @@ export function createAuthRouter(db: Db): Router {
     const rateLimit = await checkRateLimit(
       'auth',
       req.ip ?? 'unknown',
-      defaultRedisClient,
       AUTH_RATE_LIMIT_MAX,
       AUTH_RATE_LIMIT_WINDOW_SECONDS,
     );
@@ -117,7 +115,6 @@ export function createAuthRouter(db: Db): Router {
     const rateLimit = await checkRateLimit(
       'auth',
       req.ip ?? 'unknown',
-      defaultRedisClient,
       AUTH_RATE_LIMIT_MAX,
       AUTH_RATE_LIMIT_WINDOW_SECONDS,
     );

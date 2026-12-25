@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { ObjectId, Db, Collection, ClientSession } from 'mongodb';
 import { z } from 'zod';
 import { getDb, startSession } from '../db/mongodb';
-import { redis as defaultRedisClient } from '../lib/redis';
 import { AuthenticatedRequest, requireAdmin, requireAuth } from '../middleware/auth';
 import { ExtraType } from '../services/scoreboard';
 import {
@@ -14,7 +13,6 @@ import {
 import {
   checkChatRateLimit,
   checkRateLimit,
-  RateLimitRedisClient,
 } from '../services/rateLimit';
 import type { RateLimitResult } from '../services/rateLimit';
 import { AiService, getAiService as getDefaultAiService } from '../services/ai';
@@ -71,7 +69,6 @@ const ASK_RATE_LIMIT_MAX = 10;
 const ASK_RATE_LIMIT_WINDOW_SECONDS = 60;
 
 export interface ChatDependencies {
-  redisClient?: RateLimitRedisClient;
   moderationOptions?: ModerationOptions;
   hub?: Pick<ReplaySafeWsHub, 'publishChat'>;
   ai?: Pick<AiService, 'askMatch'>;
@@ -467,10 +464,7 @@ export function createMatchesRouter(
         return;
       }
 
-      const rateLimit = await checkChatRateLimit(
-        user.id,
-        chatDeps.redisClient ?? defaultRedisClient,
-      );
+      const rateLimit = await checkChatRateLimit(user.id);
       if (!rateLimit.allowed) {
         res.status(429).json({
           error: 'Rate limit exceeded: max 5 messages per 10s',
@@ -534,7 +528,6 @@ export function createMatchesRouter(
       const rateLimit = await checkRateLimit(
         'ask',
         req.ip ?? 'unknown',
-        chatDeps.redisClient ?? defaultRedisClient,
         ASK_RATE_LIMIT_MAX,
         ASK_RATE_LIMIT_WINDOW_SECONDS,
       );
