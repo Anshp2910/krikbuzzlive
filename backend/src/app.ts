@@ -26,8 +26,13 @@ export function createApp(db: Db) {
     if (Array.isArray(allowed)) return allowed.includes(origin);
     if (allowed.includes('*')) {
       // Convert a glob like "https://*.vercel.app" to a regex.
-      const escaped = allowed.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
-      const pattern = '^' + escaped.replace(/\\\*/g, '.*') + '$';
+      // Escape regex special characters, then turn * into .*.
+      const starIndex = allowed.indexOf('*');
+      const before = allowed.slice(0, starIndex);
+      const after = allowed.slice(starIndex + 1);
+      const escapedBefore = before.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+      const escapedAfter = after.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+      const pattern = '^' + escapedBefore + '.*' + escapedAfter + '$';
       try {
         return new RegExp(pattern).test(origin);
       } catch {
