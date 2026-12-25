@@ -56,7 +56,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
+      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased bg-[radial-gradient(ellipse_at_top,_var(--bg-deep),_var(--bg-deep))]">
         <PwaRegistrar />
         {children}
       </body>

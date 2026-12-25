@@ -113,135 +113,145 @@ export function MatchCentre() {
 
   return (
     <div className="broadcast-frame min-h-screen text-slate-100">
-      <ScoreboardCard
-        status={status}
-        isLoading={isLoading}
-        match={match}
-        scoreboard={scoreboard}
-        balls={balls}
-        inningsSummaries={inningsSummaries}
-        lastCachedAt={lastCachedAt}
-        auth={auth}
-        onOpenAuth={() => setAuthModalOpen(true)}
-        onLogout={handleLogout}
-        onSimulateBall={handleSimulateBall}
-        simulating={simulating}
-      />
+      <div className="mx-auto max-w-2xl px-3.5 sm:px-5">
+        <ScoreboardCard
+          status={status}
+          isLoading={isLoading}
+          match={match}
+          scoreboard={scoreboard}
+          balls={balls}
+          inningsSummaries={inningsSummaries}
+          lastCachedAt={lastCachedAt}
+          auth={auth}
+          onOpenAuth={() => setAuthModalOpen(true)}
+          onLogout={handleLogout}
+          onSimulateBall={handleSimulateBall}
+          simulating={simulating}
+        />
 
-      <main className="mx-auto max-w-2xl px-3.5 pb-12 pt-3.5 sm:px-5 text-sm">
-        {/* Accessible Tab Navigation */}
-        <nav aria-label="Match centre sections" className="mb-3.5">
-          <div
-            role="tablist"
-            aria-label="Match centre views"
-            className="grid grid-cols-4 gap-1.5 rounded-2xl border border-slate-800/95 bg-slate-900/90 p-1.5 shadow-lg shadow-black/25"
-          >
-            {TABS.map((tab, index) => {
-              const Icon = tab.icon;
-              const isSelected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  id={`tab-${tab.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  aria-controls={`panel-${tab.id}`}
-                  tabIndex={isSelected ? 0 : -1}
-                  onClick={() => setActiveTab(tab.id)}
-                  onKeyDown={(e) => handleTabKeyDown(e, index)}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/70 ${
-                    isSelected
-                      ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25 ring-1 ring-emerald-500/30'
-                      : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                  {tab.id === 'chat' && chatMessages.length > 0 && (
-                    <span
-                      className={`hidden rounded-full px-1.5 py-0.2 text-[10px] tabular-nums sm:inline ${
-                        isSelected
-                          ? 'bg-slate-950/20 text-slate-950'
-                          : 'bg-slate-800 text-slate-300'
+        {/* Sharp divider beneath the scoreboard */}
+        <div className="mx-auto max-w-2xl h-px bg-gradient-to-r from-transparent via-slate-800/90 to-transparent my-2" />
+
+        <main className="mx-auto max-w-2xl pb-12 pt-4 text-sm">
+          {/* Perfect 4-column tab strip */}
+          <nav aria-label="Match centre sections" className="mb-4">
+            <div
+              role="tablist"
+              aria-label="Match centre views"
+              className="broadcast-card-glow grid grid-cols-4 gap-1 rounded-2xl border border-slate-800/95 bg-slate-900/95 p-1 shadow-2xl shadow-black/30"
+            >
+              {TABS.map((tab, index) => {
+                const Icon = tab.icon;
+                const isSelected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    id={`tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    aria-controls={`panel-${tab.id}`}
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => setActiveTab(tab.id)}
+                    onKeyDown={(e) => handleTabKeyDown(e, index)}
+                    className={`group flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/70 ${
+                      isSelected
+                        ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25 ring-1 ring-emerald-500/30'
+                        : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
+                        isSelected ? 'text-slate-800' : 'group-hover:text-slate-200'
                       }`}
-                    >
-                      {chatMessages.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                      aria-hidden="true"
+                    />
+                    <span className="transition-colors duration-200">{tab.label}</span>
+                    {tab.id === 'chat' && chatMessages.length > 0 && (
+                      <span
+                        className={`media-card assistant relative inline-flex items-center justify-center rounded-full px-1.5 py-0.2 text-[10px] tabular-nums shadow-sm ${
+                          isSelected
+                            ? 'bg-slate-950/30 text-slate-800'
+                            : 'bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {chatMessages.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Tab panels — full width, consistent card wrap */}
+          <div
+            id="panel-feed"
+            role="tabpanel"
+            aria-labelledby="tab-feed"
+            hidden={activeTab !== 'feed'}
+          >
+            {activeTab === 'feed' && (
+              <div className="media-card user relative rounded-2xl border border-slate-800/95 shadow-2xl shadow-black/20">
+                <FeedTab balls={balls} isLoading={isLoading} />
+              </div>
+            )}
           </div>
-        </nav>
 
-        {/* Tab Panels */}
-        <div
-          id="panel-feed"
-          role="tabpanel"
-          aria-labelledby="tab-feed"
-          hidden={activeTab !== 'feed'}
-        >
-          {activeTab === 'feed' && (
-            <div className="media-card user relative">
-              <FeedTab balls={balls} isLoading={isLoading} />
-            </div>
-          )}
-        </div>
+          <div
+            id="panel-predict"
+            role="tabpanel"
+            aria-labelledby="tab-predict"
+            hidden={activeTab !== 'predict'}
+          >
+            {activeTab === 'predict' && (
+              <div className="media-card assistant relative rounded-2xl border border-slate-800/95 shadow-2xl shadow-black/20">
+                <PredictTab
+                  matchId={matchId}
+                  match={match}
+                  scoreboard={scoreboard}
+                  balls={balls}
+                  leaderboard={leaderboard}
+                  auth={auth}
+                  onRequireAuth={() => setAuthModalOpen(true)}
+                />
+              </div>
+            )}
+          </div>
 
-        <div
-          id="panel-predict"
-          role="tabpanel"
-          aria-labelledby="tab-predict"
-          hidden={activeTab !== 'predict'}
-        >
-          {activeTab === 'predict' && (
-            <div className="media-card assistant relative">
-              <PredictTab
-                matchId={matchId}
-                match={match}
-                scoreboard={scoreboard}
-                balls={balls}
-                leaderboard={leaderboard}
-                auth={auth}
-                onRequireAuth={() => setAuthModalOpen(true)}
-              />
-            </div>
-          )}
-        </div>
+          <div
+            id="panel-chat"
+            role="tabpanel"
+            aria-labelledby="tab-chat"
+            hidden={activeTab !== 'chat'}
+          >
+            {activeTab === 'chat' && (
+              <div className="media-card user relative rounded-2xl border border-slate-800/95 shadow-2xl shadow-black/20">
+                <ChatTab
+                  matchId={matchId}
+                  messages={chatMessages}
+                  auth={auth}
+                  onRequireAuth={() => setAuthModalOpen(true)}
+                  onMessageSent={appendLocalChatMessage}
+                />
+              </div>
+            )}
+          </div>
 
-        <div
-          id="panel-chat"
-          role="tabpanel"
-          aria-labelledby="tab-chat"
-          hidden={activeTab !== 'chat'}
-        >
-          {activeTab === 'chat' && (
-            <div className="media-card user relative">
-              <ChatTab
-                matchId={matchId}
-                messages={chatMessages}
-                auth={auth}
-                onRequireAuth={() => setAuthModalOpen(true)}
-                onMessageSent={appendLocalChatMessage}
-              />
-            </div>
-          )}
-        </div>
-
-        <div
-          id="panel-ask"
-          role="tabpanel"
-          aria-labelledby="tab-ask"
-          hidden={activeTab !== 'ask'}
-        >
-          {activeTab === 'ask' && (
-            <div className="media-card assistant relative">
-              <AskAiTab matchId={matchId} />
-            </div>
-          )}
-        </div>
-      </main>
+          <div
+            id="panel-ask"
+            role="tabpanel"
+            aria-labelledby="tab-ask"
+            hidden={activeTab !== 'ask'}
+          >
+            {activeTab === 'ask' && (
+              <div className="media-card assistant relative rounded-2xl border border-slate-800/95 shadow-2xl shadow-black/20">
+                <AskAiTab matchId={matchId} />
+              </div>
+            )}
+          </div>
+        </main>
+      </div>
 
       <AuthModal
         isOpen={authModalOpen}
