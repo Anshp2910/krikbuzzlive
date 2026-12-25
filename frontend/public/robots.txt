@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://frontend-eight-kappa-abxzud278w.vercel.app/sitemap.xml

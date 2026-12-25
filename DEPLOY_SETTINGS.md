@@ -1,9 +1,8 @@
 # Krikbuzz Live — Deploy Settings
 
-Last verified from this machine: 2026-12-21
+Last verified from this machine: 2026-12-25
 
-This file records the exact settings used to deploy the two tiers, so the
-servers can be recreated or audited without re-deriving them from chat.
+This file records the exact settings used to deploy the two tiers, so the servers can be recreated or audited without re-deriving them from chat.
 
 ## Backend (Render)
 
@@ -11,28 +10,31 @@ servers can be recreated or audited without re-deriving them from chat.
 - Repository: this repo root, with the backend living in `backend/`
 - Root directory: `backend`
 - Runtime: Node
-- Build command: `npm install && npm run build && npx prisma generate`
-- Start command: `npx prisma migrate deploy && npx prisma db seed && npm start`
+- Build command: `npm install --omit=dev && npm run build`
+- Start command: `node dist/index.js`
 - Auto-Deploy: on (new commits to the configured branch)
 - Health check path: `/api/health`
-- Database: PostgreSQL, attached and referenced through the `DATABASE_URL`
-  environment variable. The `DATABASE_URL` env var is set manually on the
-  service, not wired through `render.yaml` `fromDatabase`, because the repo
-  config made Render otherwise fall back to the unreachable local connection.
+- Database: MongoDB Atlas, referenced through the `DATABASE_URL` environment variable.
+  The `DATABASE_URL` env var is set manually on the service, not wired through `render.yaml`
+  `fromDatabase`, because the repo config uses a plain `DATABASE_URL` value.
 - Environment variables:
   - `NODE_ENV=production`
-  - `DATABASE_URL=<postgresql-connection-string-from-attached-database>`
-  - `DATABASE_TARGET=prosql`
-  - any other app-specific vars required by `backend/src/config/env.ts`
-    (e.g. `JWT_SECRET`, `REDIS_URL` if the app still needs them)
-- Note on `npm ci`: Render's build command intentionally uses `npm install`,
-  not `npm ci`, because there is no committed `backend/package-lock.json`.
+  - `PORT=4000`
+  - `DATABASE_URL=mongodb+srv://anshp5388_db_user:Ansh2910@anshotms.4tb2fji.mongodb.net/?retryWrites=true&w=majority&appName=anshotms`
+  - `JWT_SECRET=<32+ character production secret>`
+  - `CORS_ORIGIN=<deployed frontend origin>`
+  - `REDIS_URL=<redis connection string>` if Redis is available; otherwise leave it unset and the app falls back to in-memory rate limiting + local WebSocket dispatch
+  - `NVIDIA_API_KEY=<nvidia api key>` if AI commentary is enabled
+  - Optional demo seeding: `SEED_DEMO_USERS=true`, `DEMO_FAN_PASSWORD`, `DEMO_ADMIN_PASSWORD`
+- Note on `npm install`: Render's build command intentionally uses `npm install --omit=dev`, not `npm ci`, because there is no committed `backend/package-lock.json`.
+- Note on degraded mode: if `DATABASE_URL` is a PostgreSQL URL, the backend still starts in a degraded
+  in-memory mode and logs a warning. Fix `DATABASE_URL` and restart for MongoDB features to work.
 
 ## Frontend (Vercel)
 
 - Framework: Next.js
-- Build command: `npm run build` (from the `frontend` folder)
-- Output directory: `.next`
+- Build command: `npm run build:frontend` (from the repo root)
+- Output directory: `frontend/.next`
 - Development command: `npm run dev`
 - Install command: `npm install`
 - Environment variables:
@@ -44,19 +46,21 @@ servers can be recreated or audited without re-deriving them from chat.
 
 ## Database
 
-- Target name in app config: `prosql`
-- Provider: PostgreSQL
+- Target name in app config: `mongodb`
+- Provider: MongoDB Atlas
 - Connection is supplied to the backend via `DATABASE_URL`.
 
 ## Local behavior notes
 
-- `backend/prisma/schema.prisma` generator writes to
-  `../node_modules/.prisma/client`.
-- `backend/prisma.config.ts` skips environment variable loading during
-  `prisma generate`, so `prisma generate` does not need `DATABASE_URL` to
-  run locally.
-- Local `prisma generate` currently fails on this machine because the installed
-  `@prisma/client` runtime package does not include `runtime/wasm.js`. The
-  generator tries to copy that file into `.prisma/client/runtime`, and the copy
-  fails with `ENOENT`. This is a local install/toolchain issue on this machine;
-  it does not change the deploy commands above.
+- The backend build compiles to `backend/dist`.
+- The backend starts by running `node dist/index.js`.
+- If `DATABASE_URL` is a PostgreSQL URL, the backend starts in a degraded in-memory mode
+  instead of crashing at `validateDatabaseUrl()` time.
+
+## Startup checklist
+
+1. Set `DATABASE_URL` to the MongoDB Atlas string.
+2. Set `JWT_SECRET` to a production secret of at least 32 characters.
+3. Set `CORS_ORIGIN` to the frontend origin.
+4. On Render: use build command `npm install --omit=dev && npm run build` and start command `node dist/index.js`.
+5. On Vercel: use build command `npm run build:frontend` and output directory `frontend/.next`.

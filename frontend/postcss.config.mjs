@@ -1,4 +1,4 @@
-export default {
+const config = {
   plugins: {
     '@tailwindcss/postcss': {
       config: {
@@ -34,3 +34,5 @@ export default {
     },
   },
 };
+
+export default config;

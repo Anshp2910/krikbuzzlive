@@ -7,20 +7,35 @@ services:
     plan: free
     runtime: node
     rootDir: backend
-    buildCommand: npm install && npm run build
-    startCommand: npm start
+    buildCommand: npm install --omit=dev && npm run build
+    startCommand: node dist/index.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: "4000"
+      # Required — set these in the Render dashboard (sync: false):
+      #   JWT_SECRET            >= 32 random chars (server refuses to boot without it)
+      #   DATABASE_URL          mongodb+srv://... connection string
+      #   REDIS_URL             redis://... (rate limiting + WS fan-out; falls back to in-memory if unset)
+      #   CORS_ORIGIN           comma-separated allowed origins (your Vercel domain)
+      #   NVIDIA_API_KEY        NVIDIA API key for AI commentary / Q&A / moderation
+      # Optional demo-user seeding (see backend/src/index.ts):
+      #   SEED_DEMO_USERS=true plus DEMO_FAN_PASSWORD and DEMO_ADMIN_PASSWORD (min 12 chars)
       - key: JWT_SECRET
-        sync: false
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: CORS_ORIGIN
         sync: false
       - key: DATABASE_URL
         sync: false
-        # Set to: mongodb+srv://anshp5388_db_user:ANSH%402910@anshotms.4tb2fji.mongodb.net/ANSHOTMS?retryWrites=true&w=majority&appName=anshotms
+      - key: REDIS_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: SEED_DEMO_USERS
+        sync: false
+      - key: DEMO_FAN_PASSWORD
+        sync: false
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
