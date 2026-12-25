@@ -2,8 +2,12 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { ObjectId, Db, Collection } from 'mongodb';
 import { z } from 'zod';
-import { getDb } from '../db/mongodb';
 import { signAuthToken, AuthUser } from '../lib/jwt';
+import { checkRateLimit } from '../services/rateLimit';
+import { redis as defaultRedisClient } from '../lib/redis';
+
+const AUTH_RATE_LIMIT_MAX = 10;
+const AUTH_RATE_LIMIT_WINDOW_SECONDS = 60;
 
 const signupSchema = z.object({
   email: z.string().trim().email('Valid email is required'),
@@ -17,7 +21,6 @@ const loginSchema = z.object({
 });
 
 const ROLE_FAN = 'FAN';
-const ROLE_ADMIN = 'ADMIN';
 
 interface UserDocument {
   _id: ObjectId;
@@ -44,6 +47,21 @@ export function createAuthRouter(db: Db): Router {
   const router = Router();
 
   router.post('/signup', async (req, res) => {
+    // Brute-force / spam protection, checked before any bcrypt work.
+    const rateLimit = await checkRateLimit(
+      'auth',
+      req.ip ?? 'unknown',
+      defaultRedisClient,
+      AUTH_RATE_LIMIT_MAX,
+      AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    );
+    if (!rateLimit.allowed) {
+      res.status(429).json({
+        error: `Rate limit exceeded: max ${AUTH_RATE_LIMIT_MAX} attempts per minute`,
+      });
+      return;
+    }
+
     const parsed = signupSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -94,6 +112,22 @@ export function createAuthRouter(db: Db): Router {
   });
 
   router.post('/login', async (req, res) => {
+    // Brute-force protection: checked before password comparison so attackers
+    // cannot burn bcrypt CPU or guess passwords without bound.
+    const rateLimit = await checkRateLimit(
+      'auth',
+      req.ip ?? 'unknown',
+      defaultRedisClient,
+      AUTH_RATE_LIMIT_MAX,
+      AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    );
+    if (!rateLimit.allowed) {
+      res.status(429).json({
+        error: `Rate limit exceeded: max ${AUTH_RATE_LIMIT_MAX} attempts per minute`,
+      });
+      return;
+    }
+
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({

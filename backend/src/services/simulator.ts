@@ -1,11 +1,16 @@
 import { ObjectId } from 'mongodb';
 import { getDb, startSession } from '../db/mongodb';
-import { calculateScoreboard, Scoreboard, ScoreboardBallInput, ExtraType } from './scoreboard';
+import {
+  calculateScoreboard,
+  Scoreboard,
+  ScoreboardBallInput,
+  ExtraType,
+  InningsScoreboard,
+} from './scoreboard';
 import {
   getMatchLeaderboard,
   LeaderboardEntry,
   scoreOverPredictions,
-  PredictionBucket,
 } from './predictions';
 import { PredictionDocument } from '../routes/matches';
 import { AiService, getAiService as getDefaultAiService } from './ai';
@@ -13,7 +18,6 @@ import { ReplaySafeWsHub, wsHub as defaultWsHub } from './wsHub';
 import {
   MatchDocument,
   BallDocument,
-  createMatchesRouter,
 } from '../routes/matches';
 
 const TEAM_ROSTERS: Record<string, { batters: string[]; bowlers: string[] }> = {
@@ -103,6 +107,8 @@ export interface SimulateStepResult {
   scoreboard: Scoreboard;
   reset: boolean;
   leaderboard?: LeaderboardEntry[];
+  /** Present when the ball just closed an innings; used to schedule the summary broadcast. */
+  endedInningsSummary?: { innings: number; stats: InningsScoreboard };
 }
 
 export class MatchNotFoundError extends Error {
@@ -310,6 +316,7 @@ export async function simulateNextBall(
   const rng = deps.rng ?? Math.random;
 
   // Use a MongoDB session for transaction-like atomicity
+  let txResult: SimulateStepResult | undefined;
   const session = await startSession();
   try {
     await session.startTransaction();
@@ -495,12 +502,16 @@ export async function simulateNextBall(
 
       await session.commitTransaction();
 
-      return {
+      txResult = {
         match: updatedMatch as MatchDocument,
         ball: createdBall as BallDocument,
         scoreboard: nextScoreboard,
         reset: didReset,
         leaderboard,
+        endedInningsSummary:
+          inningsJustEnded && postInningsStats
+            ? { innings: targetInnings, stats: postInningsStats }
+            : undefined,
       };
     } catch (error) {
       await session.abortTransaction();
@@ -509,6 +520,40 @@ export async function simulateNextBall(
   } finally {
     await session.endSession();
   }
+
+  if (!txResult) {
+    throw new Error(`Simulation for ${matchId} produced no result`);
+  }
+
+  // Broadcast only AFTER the transaction has committed and the session is
+  // closed, so clients can never observe a ball that was later aborted.
+  if (txResult.reset) {
+    await hub.publishMatchReset(matchId);
+  }
+  await hub.publishBall(matchId, txResult.ball, txResult.scoreboard);
+  if (txResult.leaderboard) {
+    await hub.publishLeaderboardUpdate(matchId, txResult.leaderboard);
+  }
+  if (ai) {
+    if (txResult.ball.commentary === null) {
+      ai.scheduleBallCommentary(txResult.ball);
+    }
+    if (txResult.endedInningsSummary) {
+      ai.scheduleInningsSummary(
+        { id: matchId, teamA: txResult.match.teamA, teamB: txResult.match.teamB },
+        txResult.endedInningsSummary.innings,
+        txResult.endedInningsSummary.stats,
+      );
+    }
+  }
+
+  return {
+    match: txResult.match,
+    ball: txResult.ball,
+    scoreboard: txResult.scoreboard,
+    reset: txResult.reset,
+    leaderboard: txResult.leaderboard,
+  };
 }
 
 // ... rest of simulator code remains similar but uses MongoDB

@@ -61,8 +61,8 @@ export function scorePredictionBucket(
   return 0;
 }
 
-import { ObjectId, Collection } from 'mongodb';
-import { BallDocument, MatchDocument, PredictionDocument } from '../routes/matches';
+import { Collection } from 'mongodb';
+import { PredictionDocument } from '../routes/matches';
 
 export type PredictionCollection = Collection<PredictionDocument>;
 

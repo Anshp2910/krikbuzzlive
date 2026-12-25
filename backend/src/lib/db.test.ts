@@ -45,11 +45,19 @@ assertThrows('missing DATABASE_URL', () => validateDatabaseUrl(), /Missing or in
 setUrl('http://example.invalid/foo');
 assertThrows('wrong protocol', () => validateDatabaseUrl(), /Invalid DATABASE_URL protocol/);
 
+// The app is MongoDB-only; Postgres URLs must be rejected (this test file was
+// originally written for the retired Prisma/Postgres stack).
 setUrl('postgresql://user:pass@host:5432/db');
-assertEq('postgresql:// accepted', validateDatabaseUrl(), 'postgresql://user:pass@host:5432/db');
+assertThrows('postgresql:// rejected', () => validateDatabaseUrl(), /Invalid DATABASE_URL protocol/);
 
 setUrl('postgres://user:pass@host:5432/db');
-assertEq('postgres:// accepted', validateDatabaseUrl(), 'postgres://user:pass@host:5432/db');
+assertThrows('postgres:// rejected', () => validateDatabaseUrl(), /Invalid DATABASE_URL protocol/);
+
+setUrl('mongodb://user:pass@host:27017/db');
+assertEq('mongodb:// accepted', validateDatabaseUrl(), 'mongodb://user:pass@host:27017/db');
+
+setUrl('mongodb+srv://user:pass@host.mongodb.net/db');
+assertEq('mongodb+srv:// accepted', validateDatabaseUrl(), 'mongodb+srv://user:pass@host.mongodb.net/db');
 
 restore();
 

@@ -1,7 +1,5 @@
-import { z } from 'zod';
 import { env } from '../config/env';
 // moderation lives in this file
-import { RateLimitRedisClient } from '../services/rateLimit';
 
 // NVIDIA moderation API endpoint
 const NVIDIA_MODERATION_ENDPOINT = 'https://api.nvidia.com/v1/moderations';
@@ -80,7 +78,6 @@ export interface ModerationOptions {
 
 export async function moderateChatMessage(
   text: string,
-  options?: ModerationOptions
 ): Promise<{ flagged: boolean; reason?: string }> {
   const service = getModerationService();
   return service.moderate(text);

@@ -2,13 +2,36 @@ import { ObjectId } from 'mongodb';
 import { ExtraType } from './scoreboard';
 import { env } from '../config/env';
 import { getDb } from '../db/mongodb';
-import { calculateScoreboard, InningsScoreboard, ScoreboardBallInput } from './scoreboard';
-import { ReplaySafeWsHub, wsHub as defaultWsHub } from './wsHub';
-import { BallDocument, MatchDocument } from '../routes/matches';
+import { calculateScoreboard } from './scoreboard';
+import { wsHub as defaultWsHub } from './wsHub';
 
 // NVIDIA API configuration
-const NVIDIA_API_BASE = 'https://api.nvidia.com/v1';
+const NVIDIA_API_BASE = 'https://api.nvcf.nvidia.com/v1';
 const NVIDIA_MODEL = 'nvidia/nemotron-3.5-sweepstar';
+
+// Ball fields needed to generate + persist commentary (matches BallDocument shape).
+export type BallCommentaryInput = {
+  _id: ObjectId | string;
+  matchId: string;
+  seq: number;
+  striker: string;
+  bowler: string;
+  runs: number;
+  extras: number;
+  extraType: ExtraType;
+  isWicket: boolean;
+  wicketType: string | null;
+};
+
+// Innings stats accepted by the summary generator.
+export type InningsSummaryStats = {
+  battingStats: Record<string, any>;
+  bowlingStats: Record<string, any>;
+  runs: number;
+  wickets: number;
+  overs: string | number;
+  runRate: number;
+};
 
 // Fallback ball commentary
 function buildFallbackBallCommentary(ball: {
@@ -112,7 +135,9 @@ async function nvidiaGenerateContent(systemInstruction: string, userPrompt: stri
       data?.choices?.[0]?.text ||
       data?.content?.[0]?.text ||
       '';
-    console.log('[ai] NVIDIA response status:', response.status, 'answer:', answer.slice(0, 200));
+    if (!answer) {
+      console.warn('[ai] NVIDIA response contained no answer (status:', response.status + ')');
+    }
     return answer;
   } catch (error) {
     console.warn('[ai] NVIDIA generation error:', error);
@@ -131,7 +156,7 @@ export class AiService {
     publishInningsSummary: (matchId: string, innings: number, summary: string) => void;
   };
   private readonly timeoutMs: number;
-  private currentProvider: 'nvidia' = 'nvidia';
+  private currentProvider = 'nvidia' as const;
   private modelsClient: any | null;
 
   constructor() {
@@ -177,12 +202,12 @@ export class AiService {
     return generated ?? buildFallbackBallCommentary(ball);
   }
 
-  scheduleBallCommentary(): void {
-    // No-op for singleton pattern
+  scheduleBallCommentary(ball: BallCommentaryInput): void {
+    void this.runBallCommentaryUpdate(ball);
   }
 
   // Run ball commentary update
-  async runBallCommentaryUpdate(ball: { _id: string; matchId: string; striker: string; bowler: string; runs: number; extras: number; extraType: ExtraType; isWicket: boolean; wicketType: string | null; }): Promise<string | null> {
+  async runBallCommentaryUpdate(ball: BallCommentaryInput): Promise<string | null> {
     try {
       const commentary = await this.generateBallCommentary(ball);
 
@@ -199,7 +224,7 @@ export class AiService {
         return null;
       }
 
-      await this.hub.publishCommentaryUpdate(ball.matchId, Number(ball._id) || 0, commentary);
+      await this.hub.publishCommentaryUpdate(ball.matchId, ball.seq, commentary);
       return commentary;
     } catch (error) {
       console.warn(
@@ -322,20 +347,17 @@ export class AiService {
   scheduleInningsSummary(
     match: { id: string; teamA: string; teamB: string },
     innings: number,
-    stats: {
-      battingStats: Record<string, any>;
-      bowlingStats: Record<string, any>;
-      runs: number;
-      wickets: number;
-      overs: number;
-      runRate: number;
-    },
+    stats: InningsSummaryStats,
   ): void {
-    // No-op for singleton pattern
+    void this.runInningsSummaryBroadcast(match, innings, stats);
   }
 
   // Run innings summary broadcast
-  async runInningsSummaryBroadcast(match, innings, stats): Promise<string | null> {
+  async runInningsSummaryBroadcast(
+    match: { id: string; teamA: string; teamB: string },
+    innings: number,
+    stats: InningsSummaryStats,
+  ): Promise<string | null> {
     try {
       const summary = await this.generateInningsSummary(match, innings, stats);
       await this.hub.publishInningsSummary(match.id, innings, summary);

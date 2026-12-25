@@ -4,9 +4,9 @@ import { env } from './config/env';
 import { healthRouter } from './routes/health';
 import { createAuthRouter } from './routes/auth';
 import { createMatchesRouter } from './routes/matches';
-import { getDb } from './db/mongodb';
+import { Db } from 'mongodb';
 
-export function createApp() {
+export function createApp(db: Db) {
   const app = express();
 
   // Trust proxy so req.ip and secure headers work behind Railway/Render reverse proxy
@@ -40,8 +40,8 @@ export function createApp() {
   app.use(express.json());
 
   app.use('/api/health', healthRouter);
-  app.use('/api/auth', createAuthRouter(getDb()));
-  app.use('/api/matches', createMatchesRouter(getDb()));
+  app.use('/api/auth', createAuthRouter(db));
+  app.use('/api/matches', createMatchesRouter(db));
 
   return app;
 }

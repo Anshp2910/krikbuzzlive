@@ -1,15 +1,10 @@
-node_modules
-.next
-dist
-.env
-.env.local
-*.log
-*.tsbuildinfo
-.DS_Store
-.vscode
-
-# OS files
-Thumbs.db
-
-.vercel
-.env*
+node_modules/
+.env
+.env.local
+dist/
+*.log
+.DS_Store
+Thumbs.db
+package-lock.json
+backend/package-lock.json
+frontend/package-lock.json

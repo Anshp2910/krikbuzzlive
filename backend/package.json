@@ -4,12 +4,12 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "postinstall": "true",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
     "start:mongo": "node dist/index.js",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "test": "tsx src/lib/db.test.ts",
     "test:run": "npm run build && node run-spawn-test.js"
   },
@@ -31,8 +31,10 @@
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^22.13.10",
     "@types/ws": "^8.18.0",
+    "eslint": "^9.39.5",
     "mongodb": "^6.9.0",
     "tsx": "^4.19.3",
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.77.0"
   }
 }
