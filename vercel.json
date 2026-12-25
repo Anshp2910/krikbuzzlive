@@ -1,6 +1,6 @@
 {
   "installCommand": "npm install",
-  "buildCommand": "npm run build:frontend",
+  "buildCommand": "cd frontend && npm rebuild lightningcss && npm run build",
   "outputDirectory": "frontend/.next",
   "redirects": [
     {

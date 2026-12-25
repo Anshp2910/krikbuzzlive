@@ -5,7 +5,7 @@ import './globals.css';
 // Site origin for OG/Twitter metadata. Set NEXT_PUBLIC_SITE_URL on Vercel if
 // the domain changes; the default is the current production deployment.
 const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://frontend-eight-kappa-abxzud278w.vercel.app/'
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://krikbuzzlive.com/'
 ).replace(/\/+$/, '');
 const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 

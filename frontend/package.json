@@ -8,13 +8,16 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "postinstall": "node -e \"require('child_process').execSync('npm rebuild lightningcss', {stdio: 'inherit'})\""
   },
   "dependencies": {
     "lucide-react": "^1.94.0",
     "next": "^15.3.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "lightningcss": "^1.33.0",
+    "@gjsify/lightningcss-native-linux-x64": "^0.64.75"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
