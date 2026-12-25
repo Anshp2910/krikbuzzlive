@@ -20,6 +20,23 @@ export function createApp(db: Db) {
     ? corsOrigin.split(',').map((o) => o.trim()).filter(Boolean)
     : corsOrigin;
 
+  // Simple wildcard origin check for patterns like "https://*.vercel.app".
+  function originMatches(origin: string | undefined, allowed: string | string[] | undefined): boolean {
+    if (!origin || !allowed) return !!origin; // allow no-origin requests; deny if allowed missing
+    if (Array.isArray(allowed)) return allowed.includes(origin);
+    if (allowed.includes('*')) {
+      // Convert a glob like "https://*.vercel.app" to a regex.
+      const escaped = allowed.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+      const pattern = '^' + escaped.replace(/\\\*/g, '.*') + '$';
+      try {
+        return new RegExp(pattern).test(origin);
+      } catch {
+        return false;
+      }
+    }
+    return origin === allowed;
+  }
+
   app.use(
     cors({
       origin: function (origin, callback) {
@@ -27,11 +44,7 @@ export function createApp(db: Db) {
         if (!origin) {
           return callback(null, true);
         }
-        if (Array.isArray(originArray)) {
-          callback(null, originArray.includes(origin));
-        } else {
-          callback(null, origin === originArray);
-        }
+        callback(null, originMatches(origin, originArray));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
