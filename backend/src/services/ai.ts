@@ -24,14 +24,7 @@ export type BallCommentaryInput = {
 };
 
 // Innings stats accepted by the summary generator.
-type InningsSummaryStats = {
-  battingStats: Record<string, BattingStat>;
-  bowlingStats: Record<string, BowlingStat>;
-  runs: number;
-  wickets: number;
-  overs: string | number;
-  runRate: number;
-};
+
 
 // Fallback ball commentary
 function buildFallbackBallCommentary(ball: {
