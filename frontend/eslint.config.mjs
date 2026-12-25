@@ -20,6 +20,19 @@ const config = [
   {
     ignores: ['.next/**', 'node_modules/**', 'next-env.d.ts'],
   },
+  {
+    files: ['**/*.{ts,tsx,js,jsx,mjs,cjs}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value="frontend-anshp2910s-projects.vercel.app"]',
+          message:
+            'Do not add the broken Vercel alias frontend-anshp2910s-projects.vercel.app to frontend code.',
+        },
+      ],
+    },
+  },
 ];
 
 export default config;

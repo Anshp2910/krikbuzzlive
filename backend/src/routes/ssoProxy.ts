@@ -3,6 +3,17 @@ import fetch from 'node-fetch';
 
 const SSO_API_BASE = (process.env.SSO_API_BASE_URL as string) || 'https://vercel.com/sso-api';
 
+// Safety guard: do not let the app accidentally trust the broken Vercel alias.
+if (
+  process.env.CORS_ORIGIN &&
+  process.env.CORS_ORIGIN.includes('frontend-anshp2910s-projects.vercel.app')
+) {
+  console.error(
+    '[ssoProxy] CORS_ORIGIN is set to the broken Vercel alias.',
+    'Do not use https://frontend-anshp2910s-projects.vercel.app until its alias is fixed.',
+  );
+}
+
 export function ssoProxyRouter() {
   return async (req: Request, res: Response) => {
     try {
