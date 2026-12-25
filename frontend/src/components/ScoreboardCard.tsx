@@ -108,8 +108,8 @@ export function ScoreboardCard({
   const bowlingTeam = activeInnings === 1 ? teamB : teamA;
 
   const strikerName = latestBall?.striker ?? 'Waiting for strike';
-  const nonStrikerName = latestBall?.nonStriker ?? '—';
-  const bowlerName = latestBall?.bowler ?? '—';
+  const nonStrikerName = latestBall?.nonStriker ?? '-';
+  const bowlerName = latestBall?.bowler ?? '-';
 
   const strikerStats = activeStats?.battingStats[strikerName];
   const nonStrikerStats = activeStats?.battingStats[nonStrikerName];
@@ -184,7 +184,7 @@ export function ScoreboardCard({
         {/* Offline Cached Indicator */}
         {status === 'OFFLINE' && lastCachedAt && (
           <div className="mt-2 rounded-lg border border-rose-500/30 bg-rose-950/40 px-2.5 py-1 text-[11px] text-rose-200">
-            Offline mode — showing last cached scorecard from{' '}
+            Offline mode - showing last cached scorecard from{' '}
             {new Date(lastCachedAt).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',

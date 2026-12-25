@@ -68,7 +68,7 @@ export function ChatTab({
         if (err.status === 429) {
           setToast({
             kind: 'rate_limit',
-            title: 'Slow down — Rate limit reached',
+            title: 'Slow down - Rate limit reached',
             detail: err.message,
           });
         } else if (err.status === 422) {
@@ -108,7 +108,7 @@ export function ChatTab({
               Match chat is quiet
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Share your reactions — messages are moderated live by Gemini AI.
+              Share your reactions - messages are moderated live by Gemini AI.
             </p>
           </div>
         ) : (
