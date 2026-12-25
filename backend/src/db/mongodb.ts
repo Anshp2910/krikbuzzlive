@@ -136,7 +136,7 @@ export async function connectMongoDB(): Promise<Db> {
       client = null;
       return db;
     }
-    console.error('[mongodb] failed to connect:', error.message);
+    console.error('[mongodb] failed to connect:', error instanceof Error ? error.message : String(error));
     throw error;
   }
 

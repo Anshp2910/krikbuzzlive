@@ -24,7 +24,7 @@ function assertThrows(label: string, fn: () => void, expected: RegExp) {
     if (error instanceof Error && expected.test(error.message)) {
       passed++;
     } else {
-      console.error(`FAIL: ${label} — wrong message: ${error.message}`);
+      console.error(`FAIL: ${label} — wrong message: ${(error as Error).message}`);
       failed++;
     }
   }

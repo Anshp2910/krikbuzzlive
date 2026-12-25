@@ -24,9 +24,9 @@ export type BallCommentaryInput = {
 };
 
 // Innings stats accepted by the summary generator.
-export type InningsSummaryStats = {
-  battingStats: Record<string, any>;
-  bowlingStats: Record<string, any>;
+type InningsSummaryStats = {
+  battingStats: Record<string, BattingStat>;
+  bowlingStats: Record<string, BowlingStat>;
   runs: number;
   wickets: number;
   overs: string | number;
@@ -69,16 +69,42 @@ function buildFallbackBallCommentary(ball: {
 }
 
 // Fallback innings summary
-function buildFallbackInningsSummary(teamName, innings, stats): string {
+interface BattingStat {
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+}
+
+interface BowlingStat {
+  runsConceded: number;
+  wickets: number;
+  legalBalls: number;
+}
+
+interface InningsSummaryStats {
+  battingStats: Record<string, BattingStat>;
+  bowlingStats: Record<string, BowlingStat>;
+  runs: number;
+  wickets: number;
+  overs: string | number;
+  runRate: number;
+}
+
+function buildFallbackInningsSummary(
+  teamName: string,
+  innings: number,
+  stats: InningsSummaryStats
+): string {
   const topBatters = Object.entries(stats.battingStats)
-    .sort((a: [string, any], b: [string, any]) => b[1].runs - a[1].runs)
+    .sort((a: [string, BattingStat], b: [string, BattingStat]) => b[1].runs - a[1].runs)
     .slice(0, 2)
     .map(([name]) => `${name} (${stats.battingStats[name].runs} off ${stats.battingStats[name].balls})`)
     .join(' and ');
 
   const topBowler = Object.entries(stats.bowlingStats).sort(
-    (a: [string, number], b: [string, number]) =>
-      b[1] - a[1] || a[1] - b[1],
+    (a: [string, BowlingStat], b: [string, BowlingStat]) =>
+      b[1].runsConceded - a[1].runsConceded || a[1].legalBalls - b[1].legalBalls,
   )[0];
 
   const bullet1 = `- ${teamName} finished Innings ${innings} at ${stats.runs}/${stats.wickets} in ${stats.overs} overs (RR: ${stats.runRate}).`;
@@ -315,8 +341,12 @@ export class AiService {
     return answer;
   }
 
-  // Generate innings summary
-  async generateInningsSummary(match, innings, stats): Promise<string> {
+// Generate innings summary
+async generateInningsSummary(
+  match: { id: string; teamA: string; teamB: string; currentInnings?: number },
+  innings: number,
+  stats: InningsSummaryStats
+): Promise<string> {
     const battingTeam = innings === 1 ? match.teamA : match.teamB;
     const bowlingTeam = innings === 1 ? match.teamB : match.teamA;
 
