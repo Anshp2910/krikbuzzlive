@@ -20,7 +20,7 @@ services:
       #   DATABASE_URL          mongodb+srv://... connection string
       #   REDIS_URL             redis://... (rate limiting + WS fan-out; falls back to in-memory if unset)
       #   CORS_ORIGIN           comma-separated allowed origins (your Vercel domain)
-      #   Default working frontend origin for this project: https://frontend-eight-kappa-abxzud278w.vercel.app
+      #   Update in Render dashboard to: https://frontend-p7hp83hvu-anshp2910s-projects.vercel.app
       #   NVIDIA_API_KEY        NVIDIA API key for AI commentary / Q&A / moderation
       # Optional demo-user seeding (see backend/src/index.ts):
       #   SEED_DEMO_USERS=true plus DEMO_FAN_PASSWORD and DEMO_ADMIN_PASSWORD (min 12 chars)

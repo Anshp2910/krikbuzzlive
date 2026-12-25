@@ -95,10 +95,11 @@ export function ChatTab({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/85 shadow-lg shadow-black/30 overflow-hidden">
+        <div
+      className="broadcast-card-glow rounded-2xl border border-slate-800/95 bg-slate-900/85 shadow-2xl shadow-black/30 overflow-hidden">
       {/* Message List */}
       <div
-        className="h-[380px] media-card user relative flex flex-col p-3.5"
+        className="h-[380px] media-card user relative flex flex-col p-4"
         aria-label="Live fan chat messages"
       >
         {messages.length === 0 ? (
@@ -156,7 +157,7 @@ export function ChatTab({
       {toast && (
         <div
           role="alert"
-          className={`mx-3.5 mb-2 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs shadow-lg ${
+          className={`mx-4 mb-2 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs shadow-lg ${
             toast.kind === 'rate_limit'
               ? 'border-amber-500/40 bg-amber-900/30 text-amber-200'
               : 'border-rose-500/40 bg-rose-900/30 text-rose-200'
@@ -179,7 +180,7 @@ export function ChatTab({
       {/* Composer */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-slate-800 px-3.5 py-3"
+        className="flex items-center gap-2 border-t border-slate-800/95 px-4 py-3.5"
       >
         {auth ? (
           <>
@@ -193,13 +194,13 @@ export function ChatTab({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Say something about the over..."
-              className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
+              className="min-w-0 flex-1 rounded-xl border border-slate-700/90 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
             />
             <button
               type="submit"
               disabled={sending || text.trim().length === 0}
               aria-label="Send chat message"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-emerald-500/20"
             >
               {sending ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -212,7 +213,7 @@ export function ChatTab({
           <button
             type="button"
             onClick={onRequireAuth}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-950 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300"
+            className="btn-premium flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700/90 bg-slate-950/95 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             Sign in to join the fan chat

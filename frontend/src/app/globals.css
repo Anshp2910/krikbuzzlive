@@ -6,15 +6,23 @@
   --bg-deep: #020617;
   --bg-surface: #0f172a;
   --bg-card: #0b1120;
+  --bg-elevated: #111c2e;
   --line: #1e293b;
   --line-strong: #334155;
   --text-primary: #f1f5f9;
   --text-dim: #94a3b8;
   --accent: #10b981;
+  --accent-light: #34d399;
   --accent-soft: rgba(16, 185, 129, 0.15);
-  --radius-card: 20px;
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --rose: #f43f5e;
+  --sky: #0ea5e9;
+  --radius-card: 24px;
+  --radius-pill: 9999px;
   --shadow-card: 0 20px 40px -12px rgba(0, 0, 0, 0.6), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
   --shadow-pop: 0 24px 48px -12px rgba(0, 0, 0, 0.8);
+  --shadow-glow: 0 0 30px rgba(16, 185, 129, 0.15);
 }
 
 * {
@@ -32,7 +40,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Broadcast frame: subtle top scan-line + stable depth anchor */
+/* ===== Broadcast frame with premium scan-line + glow ===== */
 .broadcast-frame {
   position: relative;
 }
@@ -51,10 +59,23 @@ body {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(16, 185, 129, 0.55),
+    rgba(16, 185, 129, 0.6),
+    rgba(52, 211, 153, 0.4),
     transparent
   );
-  animation: scanline 6s linear infinite;
+  animation: scanline 4s linear infinite;
+  z-index: 2;
+}
+
+.broadcast-frame::after {
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(16, 185, 129, 0.2),
+    transparent
+  );
   z-index: 2;
 }
 
@@ -67,13 +88,47 @@ body {
   }
 }
 
-/* Subtle grain + gradient on surface cards for a broadcast panel feel */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(16, 185, 129, 0.2);
+  }
+}
+
+@keyframes float-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes glow-pulse {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ===== Premium broadcast card with depth + grain ===== */
 .broadcast-card {
   background:
     radial-gradient(
       ellipse at top left,
-      rgba(255, 255, 255, 0.04),
+      rgba(255, 255, 255, 0.05),
       transparent 60%
+    ),
+    radial-gradient(
+      ellipse at bottom right,
+      rgba(16, 185, 129, 0.03),
+      transparent 50%
     ),
     linear-gradient(
       to bottom right,
@@ -82,7 +137,25 @@ body {
     );
 }
 
-/* Right-edge accent slice used by feed, chat, ask-ai cards */
+.broadcast-card-glow {
+  box-shadow:
+    0 0 30px rgba(16, 185, 129, 0.08),
+    0 20px 40px -12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* ===== Media card with premium left accent ===== */
+.media-card {
+  position: relative;
+  background:
+    radial-gradient(
+      ellipse at top left,
+      rgba(255, 255, 255, 0.03),
+      transparent 50%
+    ),
+    var(--bg-surface);
+}
+
 .media-card::before {
   content: '';
   position: absolute;
@@ -90,9 +163,9 @@ body {
   bottom: 0;
   left: 0;
   width: 3px;
-  border-radius: 20px 0 0 20px;
+  border-radius: 24px 0 0 24px;
   background: linear-gradient(180deg, rgba(16, 185, 129, 0.9), rgba(16, 185, 129, 0.15));
-  transition: opacity 200ms ease;
+  transition: opacity 200ms ease, width 200ms ease;
 }
 
 .media-card.user::before {
@@ -111,6 +184,11 @@ body {
   );
 }
 
+.media-card.wider-accent::before {
+  width: 4px;
+}
+
+/* ===== Premium scrollbar ===== */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -120,19 +198,40 @@ body {
   scrollbar-width: none;
 }
 
-/* Focus ring that matches the accent */
+/* Custom scrollbar for content areas */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: var(--bg-deep);
+  border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--text-dim);
+}
+
+/* ===== Premium focus ring ===== */
 :focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(2, 6, 23, 0.95), 0 0 0 3px var(--accent),
+  box-shadow:
+    0 0 0 2px rgba(2, 6, 23, 0.95),
+    0 0 0 3px var(--accent),
     0 0 0 5px rgba(255, 255, 255, 0.8);
 }
 
-/* Number transitions for scoreboard figures */
+/* ===== Tabular numbers ===== */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Skeleton shimmer for loading states */
+/* ===== Skeleton shimmer ===== */
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
@@ -154,7 +253,7 @@ body {
   border-radius: 6px;
 }
 
-/* Space-bar style runner highlight */
+/* ===== Run highlight ===== */
 .run-highlight {
   background: radial-gradient(
     circle at top right,
@@ -163,7 +262,70 @@ body {
   );
 }
 
-/* Disable shimmer while reduced motion is preferred */
+/* ===== Premium button base ===== */
+.btn-premium {
+  position: relative;
+  overflow: hidden;
+  transition: all 150ms ease;
+}
+
+.btn-premium::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent 50%);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.btn-premium:hover::after {
+  opacity: 1;
+}
+
+/* ===== Gradient text ===== */
+.text-gradient-emerald {
+  background: linear-gradient(135deg, var(--accent-light), var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.text-gradient-amber {
+  background: linear-gradient(135deg, #fbbf24, var(--amber));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ===== Glass effect ===== */
+.glass {
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.glass-strong {
+  background: rgba(11, 17, 32, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* ===== Glow border ===== */
+.border-glow-emerald {
+  border-color: rgba(16, 185, 129, 0.3);
+  box-shadow:
+    0 0 15px rgba(16, 185, 129, 0.1),
+    inset 0 0 15px rgba(16, 185, 129, 0.05);
+}
+
+/* ===== Score highlight glow ===== */
+.score-glow {
+  text-shadow:
+    0 0 20px rgba(16, 185, 129, 0.3),
+    0 0 40px rgba(16, 185, 129, 0.1);
+}
+
+/* ===== Reduced motion ===== */
 @media (prefers-reduced-motion: reduce) {
   .skeleton {
     animation: none;

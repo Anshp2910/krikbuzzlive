@@ -90,16 +90,16 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
         answer = 'Unable to reach Krikbuzz AI right now.';
       }
     } finally {
-        if ((answer as string).trim().length === 0) {
-          answer = 'I do not have enough data in the current match record to answer that.';
-        }
-        setItems((prev) => [
-          ...prev,
-          { id: `a-${Date.now()}`, role: 'assistant', text: answer as string },
-        ]);
-        setLoading(false);
+      if ((answer as string).trim().length === 0) {
+        answer = 'I do not have enough data in the current match record to answer that.';
       }
-    };
+      setItems((prev) => [
+        ...prev,
+        { id: `a-${Date.now()}`, role: 'assistant', text: answer as string },
+      ]);
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -149,8 +149,8 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/85 shadow-lg shadow-black/30 overflow-hidden">
-      <div className="media-card assistant relative border-b border-slate-800 px-4 py-3">
+    <div className="broadcast-card-glow rounded-2xl border border-slate-800/95 bg-slate-900/85 shadow-2xl shadow-black/30 overflow-hidden">
+      <div className="media-card assistant relative border-b border-slate-800/95 px-4 py-3.5">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-emerald-400" aria-hidden="true" />
           <h2 className="text-sm font-bold text-white">Ask the Match (AI)</h2>
@@ -177,7 +177,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
                   key={q}
                   type="button"
                   onClick={() => void submitQuestion(q)}
-                  className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-[11px] text-slate-300 transition hover:border-emerald-500/50 hover:text-emerald-300"
+                  className="rounded-full border border-slate-700/90 bg-slate-950/95 px-3.5 py-1.5 text-[11px] text-slate-300 transition hover:border-emerald-500/60 hover:text-emerald-300"
                 >
                   {q}
                 </button>
@@ -188,15 +188,13 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           items.map((item) => (
             <div
               key={item.id}
-              className={`flex ${
-                item.role === 'user' ? 'justify-end' : 'justify-start'
-              }`}
+              className={`flex ${item.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed sm:text-sm shadow-sm ${
                   item.role === 'user'
                     ? 'rounded-br-sm border border-emerald-500/30 bg-emerald-500/15 text-emerald-50'
-                    : 'rounded-bl-sm border border-slate-800 bg-slate-950 text-slate-100'
+                    : 'rounded-bl-sm border border-slate-800/95 bg-slate-950 text-slate-100'
                 }`}
               >
                 {item.text}
@@ -207,7 +205,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
 
         {loading && (
           <div className="flex justify-start" aria-label="AI thinking">
-            <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-950/95 px-4 py-3 text-xs text-slate-400 shadow-sm">
+            <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-slate-800/95 bg-slate-950/95 px-4 py-3 text-xs text-slate-400 shadow-sm">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" />
               Checking live match record...
             </div>
@@ -218,7 +216,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
       {voiceError && (
         <div
           role="alert"
-          className="mx-3.5 mb-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200"
+          className="mx-4 mb-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-1.5 text-[11px] text-amber-200"
         >
           {voiceError}
         </div>
@@ -227,7 +225,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
       {/* Question Input + Voice Mic */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-slate-800 p-3"
+        className="flex items-center gap-2 border-t border-slate-800/95 p-3.5"
       >
         <label htmlFor="ask-ai-input" className="sr-only">
           Ask a question about the match
@@ -241,7 +239,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           placeholder={
             listening ? 'Listening... speak your question' : 'Ask about runs, batters, bowlers...'
           }
-          className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          className="min-w-0 flex-1 rounded-xl border border-slate-700/90 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
         />
 
         <button
@@ -257,10 +255,10 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           }
           aria-label={listening ? 'Stop voice input' : 'Start voice input'}
           aria-pressed={listening}
-          className={`ml-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 shadow-sm ${
+          className={`ml-2 btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 shadow-sm ${
             listening
               ? 'border-rose-500/60 bg-rose-500/20 text-rose-300 animate-pulse'
-              : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'
+              : 'border-slate-700/90 bg-slate-950 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'
           }`}
         >
           {listening ? (
@@ -274,7 +272,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           type="submit"
           disabled={loading || question.trim().length === 0}
           aria-label="Submit question"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-emerald-500/20"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
         </button>

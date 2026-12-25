@@ -58,11 +58,13 @@ export function FeedTab({ balls, isLoading }: FeedTabProps) {
         {[1, 2, 3].map((n) => (
           <div
             key={n}
-            className="animate-pulse rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+            className="animate-pulse rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 shadow-sm"
           >
             <div className="flex items-center justify-between">
-              <div className="h-4 w-28 rounded bg-slate-800" />
-              <div className="h-7 w-7 rounded-full bg-slate-800" />
+              <div className="flex items-center gap-2">
+                <div className="h-4 w-28 rounded bg-slate-800" />
+                <div className="h-7 w-7 rounded-full bg-slate-800" />
+              </div>
             </div>
             <div className="mt-3 h-3.5 w-5/6 rounded bg-slate-800" />
           </div>
@@ -73,7 +75,7 @@ export function FeedTab({ balls, isLoading }: FeedTabProps) {
 
   if (balls.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 px-6 py-12 text-center">
+      <div className="rounded-2xl border border-dashed border-slate-800/90 bg-slate-900/40 px-6 py-12 text-center">
         <Activity className="mx-auto h-8 w-8 text-slate-600" aria-hidden="true" />
         <p className="mt-3 text-sm font-semibold text-slate-200">
           Waiting for the first delivery
@@ -88,7 +90,7 @@ export function FeedTab({ balls, isLoading }: FeedTabProps) {
   const orderedBalls = [...balls].sort((a, b) => b.seq - a.seq);
 
   return (
-    <div className="space-y-2.5" aria-label="Ball by ball commentary feed">
+    <div className="space-y-3" aria-label="Ball by ball commentary feed">
       {orderedBalls.map((ball) => {
         const badge = getRunBadge(ball);
         const variant =
@@ -100,18 +102,18 @@ export function FeedTab({ balls, isLoading }: FeedTabProps) {
         return (
           <article
             key={ball.seq}
-            className={`media-card ${variant} relative h-full rounded-2xl border p-3.5 transition ${
+            className={`media-card ${variant} relative h-full rounded-2xl border p-4 transition-all duration-200 hover:border-slate-700/80 hover:shadow-md hover:shadow-black/20 ${
               ball.isWicket
-                ? 'border-amber-500/40 bg-amber-950/15 shadow-sm shadow-amber-500/20'
+                ? 'border-amber-500/40 bg-amber-950/20 shadow-sm shadow-amber-500/20'
                 : ball.runs >= 4
-                  ? 'border-emerald-500/40 bg-emerald-950/15 shadow-sm shadow-emerald-500/20'
+                  ? 'border-emerald-500/40 bg-emerald-950/20 shadow-sm shadow-emerald-500/20'
                   : 'border-slate-800/90 bg-slate-900/70'
             }`}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono font-semibold text-slate-300">
+                  <span className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono font-semibold text-slate-300 shadow-sm">
                     #{ball.seq}
                   </span>
                   <span className="font-semibold text-emerald-400 tabular-nums">

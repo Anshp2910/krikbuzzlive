@@ -115,23 +115,23 @@ export function PredictTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Prediction Card */}
       <section
         aria-label="Next over prediction"
-        className="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 shadow-lg shadow-black/25"
+        className="broadcast-card-glow rounded-2xl border border-slate-800/95 bg-slate-900/95 p-5 shadow-2xl shadow-black/30"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
               Over Prediction Challenge
             </p>
-            <h2 className="mt-0.5 text-base font-bold text-white">
+            <h2 className="mt-0.5 text-lg font-bold text-white">
               Innings {activeInnings} · Over {targetOver}
             </h2>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 tabular-nums">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] font-semibold text-amber-300 tabular-nums shadow-sm">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             {isFinalOverAlreadyStarted
               ? 'All overs started'
@@ -143,29 +143,31 @@ export function PredictTab({
           </div>
         </div>
 
-        <p className="mt-2 text-xs text-slate-400">
+        <p className="mt-2.5 text-xs text-slate-400">
           Scoring: <span className="font-semibold text-emerald-300">10 pts</span> exact ·{' '}
           <span className="font-semibold text-amber-300">3 pts</span> adjacent ·{' '}
           <span className="text-slate-400">0 pts</span> opposite
         </p>
 
         {selectedBucket ? (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-3 text-xs font-semibold text-emerald-200">
+          <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 bg-emerald-950/20 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-sm">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            You predicted <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300">{selectedBucket}</span>{' '}
-            for Over {targetOver}. Points award automatically when the over finishes!
+            <span>
+              You predicted <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300">{selectedBucket}</span>{' '}
+              for Over {targetOver}. Points award automatically when the over finishes!
+            </span>
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-3 gap-2.5">
+          <div className="mt-4 grid grid-cols-3 gap-3">
             {BUCKETS.map((bucket) => (
               <button
                 key={bucket.value}
                 type="button"
                 disabled={submitting || isFinalOverAlreadyStarted}
                 onClick={() => void handlePredict(bucket.value)}
-                className="group relative flex flex-col items-center rounded-xl border border-slate-700/80 bg-slate-950/95 px-2 py-3 text-center transition hover:border-emerald-500/80 hover:bg-emerald-500/15 hover:shadow-md hover:shadow-emerald-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/70 disabled:cursor-not-allowed disabled:opacity-50"
+                className="group relative flex flex-col items-center rounded-xl border border-slate-700/80 bg-slate-950/95 px-2 py-4 text-center transition-all duration-200 hover:border-emerald-500/80 hover:bg-emerald-500/15 hover:shadow-md hover:shadow-emerald-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/70 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className={`text-sm font-extrabold text-white group-hover:text-emerald-300 transition-colors duration-200`}>
+                <span className="text-sm font-extrabold text-white group-hover:text-emerald-300 transition-colors duration-200">
                   {bucket.title}
                 </span>
                 <span className="mt-0.5 text-[10px] text-slate-500 group-hover:text-slate-400">
@@ -180,7 +182,7 @@ export function PredictTab({
           <button
             type="button"
             onClick={onRequireAuth}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/95 py-2 text-xs font-semibold text-slate-200 shadow-sm transition hover:border-emerald-500/60 hover:text-emerald-300"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/95 py-2.5 text-xs font-semibold text-slate-200 shadow-sm transition hover:border-emerald-500/60 hover:text-emerald-300"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             Sign in to lock in your prediction
@@ -190,7 +192,7 @@ export function PredictTab({
         {feedback && (
           <div
             role="status"
-            className={`mt-3 rounded-xl border px-3 py-2 text-xs ${
+            className={`mt-3 rounded-xl border px-3.5 py-2.5 text-xs ${
               feedback.type === 'success'
                 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
                 : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
@@ -204,7 +206,7 @@ export function PredictTab({
       {/* Live Leaderboard */}
       <section
         aria-label="Prediction leaderboard"
-        className="rounded-2xl border border-slate-800 bg-slate-900/85 p-4 shadow-lg shadow-black/20"
+        className="broadcast-card-glow rounded-2xl border border-slate-800/95 bg-slate-900/85 p-5 shadow-2xl shadow-black/20"
       >
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
