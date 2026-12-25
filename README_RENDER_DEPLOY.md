@@ -25,7 +25,7 @@ Expected: HTTP 200 with JSON that includes `"status":"ok"` and MongoDB connectiv
 - `DATABASE_URL` → `mongodb+srv://anshp5388_db_user:Ansh2910@anshotms.4tb2fji.mongodb.net/?retryWrites=true&w=majority&appName=anshotms`
 - `JWT_SECRET` → >= 32 random chars
 - `REDIS_URL` → redis URL (optional; falls back to in-memory)
-- `CORS_ORIGIN` → `https://frontend-eight-kappa-abxzud278w.vercel.app`
+- `CORS_ORIGIN` → `https://frontend-eight-kappa-abxzud278w.vercel.app` (do not use `https://frontend-anshp2910s-projects.vercel.app` until its Vercel alias is fixed)
 - `NVIDIA_API_KEY` → NVIDIA API key for AI features
 - `NODE_ENV` → `production`
 - `PORT` → `4000`

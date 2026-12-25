@@ -40,11 +40,11 @@ This file records the exact settings used to deploy the two tiers, so the server
 - Environment variables:
   - `NEXT_PUBLIC_BACKEND_URL=<backend-origin>`
   - any other frontend env vars required by `frontend/.env*` files
-- The deployed frontend origin for this project is currently the Vercel preview
+- The deployed frontend origin for this project is the Vercel preview
   domain `https://frontend-eight-kappa-abxzud278w.vercel.app`.
-- Do not use `https://frontend-anshp2910s-projects.vercel.app` until that alias
-  is fixed; it is currently redirecting all traffic to `vercel.com/sso-api` and
-  breaking same-origin fetches such as `/manifest.json`.
+- The alias `https://frontend-anshp2910s-projects.vercel.app` is currently broken.
+  It redirects all traffic to `vercel.com/sso-api` and breaks same-origin fetches
+  such as `/manifest.json`. Do not use it until the Vercel domain alias is fixed.
 - The frontend connects to the backend over WebSocket at the backend origin,
   so it must know the deployed backend URL at build/runtime via
   `NEXT_PUBLIC_BACKEND_URL`.
