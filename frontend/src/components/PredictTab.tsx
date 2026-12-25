@@ -119,19 +119,19 @@ export function PredictTab({
       {/* Prediction Card */}
       <section
         aria-label="Next over prediction"
-        className="broadcast-card-glow rounded-2xl border border-slate-800/95 bg-slate-900/95 p-5 shadow-2xl shadow-black/30"
+        className="broadcast-card rounded-xl p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-accent-light">
               Over Prediction Challenge
             </p>
-            <h2 className="mt-0.5 text-lg font-bold text-white">
+            <h2 className="mt-0.5 text-lg font-bold text-text-primary">
               Innings {activeInnings} · Over {targetOver}
             </h2>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] font-semibold text-amber-300 tabular-nums shadow-sm">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber/30 bg-amber/10 px-3 py-1.5 text-[11px] font-semibold text-amber tabular-nums-strict shadow-sm">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             {isFinalOverAlreadyStarted
               ? 'All overs started'
@@ -143,38 +143,58 @@ export function PredictTab({
           </div>
         </div>
 
-        <p className="mt-2.5 text-xs text-slate-400">
-          Scoring: <span className="font-semibold text-emerald-300">10 pts</span> exact ·{' '}
-          <span className="font-semibold text-amber-300">3 pts</span> adjacent ·{' '}
-          <span className="text-slate-400">0 pts</span> opposite
+        <p className="mt-2.5 text-xs text-text-dim">
+          Scoring: <span className="font-semibold text-accent-light">10 pts</span> exact ·{' '}
+          <span className="font-semibold text-amber">3 pts</span> adjacent ·{' '}
+          <span className="text-text-dim">0 pts</span> opposite
         </p>
 
         {selectedBucket ? (
-          <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 bg-emerald-950/20 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-sm">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+          <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-xs font-semibold text-accent-light shadow-sm">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-light" aria-hidden="true" />
             <span>
-              You predicted <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300">{selectedBucket}</span>{' '}
+              You predicted <span className="rounded bg-accent/20 px-1.5 py-0.5 text-accent">{selectedBucket}</span>{' '}
               for Over {targetOver}. Points award automatically when the over finishes!
             </span>
           </div>
         ) : (
           <div className="mt-4 grid grid-cols-3 gap-3">
-            {BUCKETS.map((bucket) => (
-              <button
-                key={bucket.value}
-                type="button"
-                disabled={submitting || isFinalOverAlreadyStarted}
-                onClick={() => void handlePredict(bucket.value)}
-                className="group relative flex flex-col items-center rounded-xl border border-slate-700/80 bg-slate-950/95 px-2 py-4 text-center transition-all duration-200 hover:border-emerald-500/80 hover:bg-emerald-500/15 hover:shadow-md hover:shadow-emerald-500/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/70 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <span className="text-sm font-extrabold text-white group-hover:text-emerald-300 transition-colors duration-200">
-                  {bucket.title}
-                </span>
-                <span className="mt-0.5 text-[10px] text-slate-500 group-hover:text-slate-400">
-                  {bucket.hint}
-                </span>
-              </button>
-            ))}
+            {BUCKETS.map((bucket) => {
+              const isLocked = isFinalOverAlreadyStarted || (selectedBucket !== undefined && submitting);
+              const isSelected = selectedBucket === bucket.value;
+
+              return (
+                <button
+                  key={bucket.value}
+                  type="button"
+                  disabled={submitting || isFinalOverAlreadyStarted}
+                  onClick={() => void handlePredict(bucket.value)}
+                  className={`group relative flex flex-col items-center rounded-xl px-2 py-4 text-center transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 ${isLocked
+                      ? 'opacity-50 cursor-not-allowed'
+                      : 'cursor-pointer hover:border-accent/80 hover:shadow-md hover:shadow-accent/10'
+                    } ${isSelected
+                      ? 'border-2 border-accent bg-accent/15 text-accent-light shadow-md shadow-accent/20 ring-1 ring-accent/30'
+                      : 'border border-line/80 bg-bg-deep/95 text-text-primary hover:border-accent/60'
+                    } ${isSelected && submittedByOver[targetKey] === bucket.value
+                      ? 'ring-2 ring-accent ring-offset-1 ring-offset-bg-deep'
+                      : ''
+                    }`}
+                >
+                                      <span className={`text-sm font-extrabold transition-colors duration-200 ${isSelected ? 'text-accent' : 'text-text-primary group-hover:text-accent-light'}`}>
+                      {bucket.title}
+                    </span>
+                    <span className={`mt-0.5 text-[10px] transition-colors duration-200 ${isSelected ? 'text-accent-light' : 'text-text-dim group-hover:text-text-dim'}`}>
+                      {bucket.hint}
+                    </span>
+                    {isSelected && submittedByOver[targetKey] === bucket.value && (
+                      <CheckCircle2 className="mt-1 h-4 w-4 text-accent" aria-hidden="true" />
+                    )}
+                    {isLocked && !isSelected && (
+                      <Lock className="mt-1 h-4 w-4 text-text-dim" aria-hidden="true" />
+                    )}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -182,7 +202,7 @@ export function PredictTab({
           <button
             type="button"
             onClick={onRequireAuth}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950/95 py-2.5 text-xs font-semibold text-slate-200 shadow-sm transition hover:border-emerald-500/60 hover:text-emerald-300"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-line/90 bg-bg-deep/95 py-2.5 text-xs font-semibold text-text-primary shadow-sm transition hover:border-accent/60 hover:text-accent-light"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             Sign in to lock in your prediction
@@ -192,11 +212,10 @@ export function PredictTab({
         {feedback && (
           <div
             role="status"
-            className={`mt-3 rounded-xl border px-3.5 py-2.5 text-xs ${
-              feedback.type === 'success'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-                : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
-            }`}
+            className={`mt-3 rounded-xl border px-3.5 py-2.5 text-xs ${feedback.type === 'success'
+                ? 'border-accent/40 bg-accent/10 text-accent-light'
+                : 'border-rose/40 bg-rose/10 text-rose'}
+            `}
           >
             {feedback.text}
           </div>
@@ -206,23 +225,23 @@ export function PredictTab({
       {/* Live Leaderboard */}
       <section
         aria-label="Prediction leaderboard"
-        className="broadcast-card-glow rounded-2xl border border-slate-800/95 bg-slate-900/85 p-5 shadow-2xl shadow-black/20"
+        className="broadcast-card rounded-xl p-5"
       >
-        <div className="mb-3 flex items-center justify-between">
+                  <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
-            <h3 className="text-sm font-bold text-white">Live Leaderboard</h3>
+            <Trophy className="h-4 w-4 text-amber" aria-hidden="true" />
+            <h3 className="text-sm font-bold text-text-primary">Live Leaderboard</h3>
           </div>
-          <span className="text-[11px] text-slate-400">Top 20 Fans</span>
+          <span className="text-[11px] text-text-dim">Top 20 Fans</span>
         </div>
 
         {leaderboard.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-800 px-4 py-8 text-center">
-            <Award className="mx-auto h-6 w-6 text-slate-600" aria-hidden="true" />
-            <p className="mt-2 text-xs font-medium text-slate-300">
+          <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center">
+            <Award className="mx-auto h-6 w-6 text-text-dim" aria-hidden="true" />
+            <p className="mt-2 text-xs font-medium text-text-dim">
               No leaderboard points yet
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-text-dim">
               Predict an over before it starts to claim #1 on the board.
             </p>
           </div>
@@ -230,40 +249,40 @@ export function PredictTab({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+                <tr className="border-b border-line text-[10px] uppercase tracking-wider text-text-dim">
                   <th className="pb-2 pr-2">Rank</th>
                   <th className="pb-2 pr-2">Fan</th>
                   <th className="pb-2 pr-2 text-right">Exact</th>
                   <th className="pb-2 text-right">Points</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-line/60">
                 {leaderboard.map((entry, idx) => {
                   const isMe = auth?.user.id === entry.userId;
                   return (
                     <tr
                       key={entry.userId}
-                      className={isMe ? 'bg-emerald-500/10' : undefined}
+                      className={isMe ? 'bg-accent/10 ring-1 ring-accent/30' : undefined}
                     >
-                      <td className="py-2.5 pr-2 font-mono font-bold tabular-nums text-slate-300">
+                      <td className="py-2.5 pr-2 font-mono font-bold tabular-nums-strict text-text-dim">
                         {idx === 0 ? (
-                          <span className="text-amber-400">#1</span>
+                          <span className="text-amber">#1</span>
                         ) : (
-                          `#${idx + 1}`
+                          <span className="text-text-dim">#{idx + 1}</span>
                         )}
                       </td>
-                      <td className="py-2.5 pr-2 font-medium text-slate-100">
+                      <td className="py-2.5 pr-2 font-medium text-text-primary">
                         {entry.name}
                         {isMe && (
-                          <span className="ml-1.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                          <span className="ml-1.5 inline-flex items-center rounded bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-accent-light shadow-sm">
                             You
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 pr-2 text-right tabular-nums text-slate-400">
+                      <td className="py-2.5 pr-2 text-right tabular-nums-strict text-text-dim">
                         {entry.exactHits}
                       </td>
-                      <td className="py-2.5 text-right font-bold tabular-nums text-emerald-400">
+                      <td className="py-2.5 text-right font-bold tabular-nums-strict text-accent-light">
                         {entry.totalPoints}
                       </td>
                     </tr>

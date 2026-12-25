@@ -113,7 +113,7 @@ export function MatchCentre() {
 
   return (
     <div className="broadcast-frame min-h-screen text-slate-100">
-      <div className="mx-auto max-w-2xl px-3.5 sm:px-5">
+      <div className="mx-auto max-w-3xl px-3 sm:px-4">
         <ScoreboardCard
           status={status}
           isLoading={isLoading}
@@ -130,15 +130,15 @@ export function MatchCentre() {
         />
 
         {/* Sharp divider beneath the scoreboard */}
-        <div className="mx-auto max-w-2xl h-px bg-gradient-to-r from-transparent via-slate-800/90 to-transparent my-2" />
+        <div className="mx-auto max-w-3xl h-px bg-gradient-to-r from-transparent via-slate-800/90 to-transparent my-2" />
 
-        <main className="mx-auto max-w-2xl pb-12 pt-4 text-sm">
+        <main className="mx-auto max-w-3xl pb-12 pt-4 text-sm">
           {/* Perfect 4-column tab strip */}
           <nav aria-label="Match centre sections" className="mb-4">
             <div
               role="tablist"
               aria-label="Match centre views"
-              className="broadcast-card-glow grid grid-cols-4 gap-1 rounded-2xl border border-slate-800/95 bg-slate-900/95 p-1 shadow-2xl shadow-black/30"
+              className="broadcast-card grid grid-cols-4 gap-1.5 p-1.5"
             >
               {TABS.map((tab, index) => {
                 const Icon = tab.icon;
@@ -154,25 +154,23 @@ export function MatchCentre() {
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => setActiveTab(tab.id)}
                     onKeyDown={(e) => handleTabKeyDown(e, index)}
-                    className={`group flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/70 ${
-                      isSelected
-                        ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/25 ring-1 ring-emerald-500/30'
-                        : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
-                    }`}
+                    className={`group flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isSelected
+                      ? 'bg-accent text-bg-deep shadow-md shadow-accent/25 ring-1 ring-accent/30'
+                      : 'text-text-dim hover:bg-line/60 hover:text-text-primary'}
+                    `}
                   >
                     <Icon
                       className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
-                        isSelected ? 'text-slate-800' : 'group-hover:text-slate-200'
+                        isSelected ? 'text-bg-deep' : 'group-hover:text-text-primary'
                       }`}
                       aria-hidden="true"
                     />
                     <span className="transition-colors duration-200">{tab.label}</span>
                     {tab.id === 'chat' && chatMessages.length > 0 && (
                       <span
-                        className={`media-card assistant relative inline-flex items-center justify-center rounded-full px-1.5 py-0.2 text-[10px] tabular-nums shadow-sm ${
-                          isSelected
-                            ? 'bg-slate-950/30 text-slate-800'
-                            : 'bg-slate-800 text-slate-300'
+                        className={`relative inline-flex items-center justify-center rounded-full px-1.5 py-0.2 text-[10px] tabular-nums-strict shadow-sm ${isSelected
+                          ? 'bg-accent/20 text-accent-light'
+                          : 'bg-line text-text-dim'
                         }`}
                       >
                         {chatMessages.length}
@@ -192,7 +190,7 @@ export function MatchCentre() {
             hidden={activeTab !== 'feed'}
           >
             {activeTab === 'feed' && (
-              <div className="media-card user relative rounded-2xl border border-slate-800/95 shadow-2xl shadow-black/20">
+              <div className="media-card user relative rounded-xl">
                 <FeedTab balls={balls} isLoading={isLoading} />
               </div>
             )}
@@ -205,7 +203,7 @@ export function MatchCentre() {
             hidden={activeTab !== 'predict'}
           >
             {activeTab === 'predict' && (
-              <div className="media-card assistant relative rounded-2xl border border-slate-800/95 shadow-2xl shadow-black/20">
+              <div className="media-card assistant relative rounded-xl">
                 <PredictTab
                   matchId={matchId}
                   match={match}
@@ -226,7 +224,7 @@ export function MatchCentre() {
             hidden={activeTab !== 'chat'}
           >
             {activeTab === 'chat' && (
-              <div className="media-card user relative rounded-2xl border border-slate-800/95 shadow-2xl shadow-black/20">
+              <div className="media-card user relative rounded-xl">
                 <ChatTab
                   matchId={matchId}
                   messages={chatMessages}
@@ -245,7 +243,7 @@ export function MatchCentre() {
             hidden={activeTab !== 'ask'}
           >
             {activeTab === 'ask' && (
-              <div className="media-card assistant relative rounded-2xl border border-slate-800/95 shadow-2xl shadow-black/20">
+              <div className="media-card assistant relative rounded-xl">
                 <AskAiTab matchId={matchId} />
               </div>
             )}

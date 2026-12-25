@@ -13,6 +13,7 @@ const config: Config = {
           deep: '#020617',
           surface: '#0f172a',
           card: '#0b1120',
+          elevated: '#111c2e',
         },
         border: {
           deep: '#1e293b',
@@ -22,11 +23,26 @@ const config: Config = {
           primary: '#f1f5f9',
           dim: '#94a3b8',
         },
-        accent: '#10b981',
-        accentSoft: 'rgba(16, 185, 129, 0.15)',
+        accent: {
+          DEFAULT: '#10b981',
+          light: '#34d399',
+          soft: 'rgba(16, 185, 129, 0.15)',
+        },
+        amber: {
+          DEFAULT: '#f59e0b',
+          soft: 'rgba(245, 158, 11, 0.15)',
+        },
+        rose: {
+          DEFAULT: '#f43f5e',
+          soft: 'rgba(244, 63, 94, 0.15)',
+        },
+        sky: {
+          DEFAULT: '#0ea5e9',
+          soft: 'rgba(14, 165, 233, 0.15)',
+        },
       },
       borderRadius: {
-        card: '20px',
+        card: '4xl', // 24px
       },
       boxShadow: {
         card: '0 20px 40px -12px rgba(0, 0, 0, 0.6), 0 2px 6px -2px rgba(0, 0, 0, 0.5)',

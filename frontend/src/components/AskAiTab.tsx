@@ -149,26 +149,25 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
   };
 
   return (
-    <div className="broadcast-card-glow rounded-2xl border border-slate-800/95 bg-slate-900/85 shadow-2xl shadow-black/30 overflow-hidden">
-      <div className="media-card assistant relative border-b border-slate-800/95 px-4 py-3.5">
+    <div className="broadcast-card rounded-xl overflow-hidden">
+      <div className="media-card assistant relative border-b border-line/95 px-4 py-3.5">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-          <h2 className="text-sm font-bold text-white">Ask the Match (AI)</h2>
+          <Sparkles className="h-4 w-4 text-accent-light" aria-hidden="true" />
+          <h2 className="text-sm font-bold text-text-primary">Ask the Match (AI)</h2>
         </div>
-        <p className="mt-0.5 text-[11px] text-slate-400">
+        <p className="mt-0.5 text-[11px] text-text-dim">
           Grounded strictly in live match data — zero hallucinated stats.
         </p>
       </div>
 
       {/* Q&A Transcript */}
-      <div
-        className="h-[320px] space-y-3 overflow-y-auto p-3.5"
+            <div className="h-[320px] space-y-3 overflow-y-auto p-3.5"
         aria-label="Ask the Match conversation"
       >
         {items.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <Bot className="h-8 w-8 text-emerald-500/70" aria-hidden="true" />
-            <p className="mt-2.5 text-sm font-semibold text-slate-200">
+            <Bot className="h-8 w-8 text-accent/70" aria-hidden="true" />
+            <p className="mt-2.5 text-sm font-semibold text-text-primary">
               Ask anything about the live match
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
@@ -177,7 +176,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
                   key={q}
                   type="button"
                   onClick={() => void submitQuestion(q)}
-                  className="rounded-full border border-slate-700/90 bg-slate-950/95 px-3.5 py-1.5 text-[11px] text-slate-300 transition hover:border-emerald-500/60 hover:text-emerald-300"
+                  className="rounded-full border border-line/90 bg-bg-deep/95 px-3.5 py-1.5 text-[11px] text-text-dim transition hover:border-accent/60 hover:text-accent-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {q}
                 </button>
@@ -191,32 +190,35 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
               className={`flex ${item.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed sm:text-sm shadow-sm ${
-                  item.role === 'user'
-                    ? 'rounded-br-sm border border-emerald-500/30 bg-emerald-500/15 text-emerald-50'
-                    : 'rounded-bl-sm border border-slate-800/95 bg-slate-950 text-slate-100'
-                }`}
+                className={`max-w-[85%] rounded-xl px-4 py-3 text-xs leading-relaxed sm:text-sm shadow-sm ${item.role === 'user'
+                  ? 'rounded-br-sm border border-accent/30 bg-accent/15 text-accent'
+                  : 'rounded-bl-sm border border-line/95 bg-bg-deep text-text-primary'}
+                `}
               >
                 {item.text}
               </div>
+              {item.role === 'assistant' && (
+                <div className="ml-2 shrink-0" aria-hidden="true">
+                  <Bot className="h-3.5 w-3.5 text-accent-light" />
+                </div>
+              )}
             </div>
           ))
         )}
 
         {loading && (
           <div className="flex justify-start" aria-label="AI thinking">
-            <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-slate-800/95 bg-slate-950/95 px-4 py-3 text-xs text-slate-400 shadow-sm">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" />
+            <div className="flex items-center gap-2 rounded-xl rounded-bl-sm border border-line/95 bg-bg-deep/95 px-4 py-3 text-xs text-text-dim shadow-sm">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-light" aria-hidden="true" />
               Checking live match record...
             </div>
           </div>
-        )}
-      </div>
+        )}</div>
 
       {voiceError && (
         <div
           role="alert"
-          className="mx-4 mb-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-1.5 text-[11px] text-amber-200"
+          className="mx-4 mb-2 rounded-xl border border-amber/40 bg-amber/10 px-3.5 py-1.5 text-[11px] text-amber"
         >
           {voiceError}
         </div>
@@ -225,7 +227,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
       {/* Question Input + Voice Mic */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-slate-800/95 p-3.5"
+        className="flex items-center gap-2 border-t border-line/95 p-3.5"
       >
         <label htmlFor="ask-ai-input" className="sr-only">
           Ask a question about the match
@@ -239,7 +241,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           placeholder={
             listening ? 'Listening... speak your question' : 'Ask about runs, batters, bowlers...'
           }
-          className="min-w-0 flex-1 rounded-xl border border-slate-700/90 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          className="min-w-0 flex-1 rounded-xl border border-line/90 bg-bg-deep px-3.5 py-2.5 text-sm text-text-primary placeholder-text-dim focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
 
         <button
@@ -255,11 +257,10 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           }
           aria-label={listening ? 'Stop voice input' : 'Start voice input'}
           aria-pressed={listening}
-          className={`ml-2 btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 shadow-sm ${
-            listening
-              ? 'border-rose-500/60 bg-rose-500/20 text-rose-300 animate-pulse'
-              : 'border-slate-700/90 bg-slate-950 text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300'
-          }`}
+          className={`ml-2 btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 shadow-sm ${listening
+              ? 'border-rose/60 bg-rose/20 text-rose animate-pulse'
+              : 'border-line/90 bg-bg-deep text-text-dim hover:border-accent/50 hover:text-accent-light'}
+          `}
         >
           {listening ? (
             <MicOff className="h-4 w-4" aria-hidden="true" />
@@ -272,7 +273,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           type="submit"
           disabled={loading || question.trim().length === 0}
           aria-label="Submit question"
-          className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-emerald-500/20"
+          className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-bg-deep transition hover:bg-accent-light disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-accent/20"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
         </button>

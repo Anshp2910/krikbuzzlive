@@ -1,6 +1,7 @@
 'use client';
 
 import { LogIn, LogOut, Play, Shield, Sparkles, UserCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AuthState,
   Ball,
@@ -26,50 +27,58 @@ interface ScoreboardCardProps {
   simulating?: boolean;
 }
 
-function formatBallPill(ball: Ball): { label: string; className: string } {
+export function formatBallPill(ball: Ball): { label: string; className: string } {
   if (ball.isWicket) {
     return {
       label: 'W',
       className:
-        'border-amber-500/60 bg-amber-500/20 text-amber-300 font-bold',
+        'bg-rose text-text-primary font-bold shadow-sm shadow-rose/40 ring-1 ring-rose/30',
     };
   }
   if (ball.extraType === 'WIDE') {
     return {
       label: 'WD',
-      className: 'border-sky-500/40 bg-sky-500/15 text-sky-300 font-semibold',
+      className:
+        'border-sky/70 bg-transparent text-sky-light font-semibold',
     };
   }
   if (ball.extraType === 'NO_BALL') {
     return {
       label: 'NB',
-      className: 'border-sky-500/40 bg-sky-500/15 text-sky-300 font-semibold',
+      className:
+        'border-sky/70 bg-transparent text-sky-light font-semibold',
     };
   }
   if (ball.runs === 6) {
     return {
       label: '6',
       className:
-        'border-emerald-400/60 bg-emerald-500/25 text-emerald-200 font-bold',
+        'bg-accent text-bg-deep font-bold shadow-sm shadow-accent/40 ring-1 ring-accent/30',
     };
   }
   if (ball.runs === 4) {
     return {
       label: '4',
       className:
-        'border-amber-400/50 bg-amber-500/20 text-amber-200 font-bold',
+        'bg-sky/20 border-sky text-sky-light font-semibold',
     };
   }
   if (ball.runs === 0 && ball.extras === 0) {
     return {
       label: '\u2022',
-      className: 'border-slate-700 bg-slate-800/80 text-slate-400',
+      className: 'bg-line text-text-dim',
     };
   }
   const total = ball.runs + ball.extras;
+  if (total >= 1 && total <= 3) {
+    return {
+      label: String(total),
+      className: 'bg-bg-card border-line text-text-primary',
+    };
+  }
   return {
     label: String(total),
-    className: 'border-slate-700 bg-slate-800 text-slate-100 font-medium',
+    className: 'bg-bg-card border-line text-text-primary',
   };
 }
 
@@ -120,18 +129,63 @@ export function ScoreboardCard({
       ? inningsSummaries[inningsSummaries.length - 1]
       : null;
 
+  const collapsedRef = useRef<boolean>(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [tickerExpanded, setTickerExpanded] = useState(false);
+  const prevRunsRef = useRef<number | null>(null);
+  const prevWicketsRef = useRef<number | null>(null);
+  const [pulseRun, setPulseRun] = useState(false);
+  const [pulseWicket, setPulseWicket] = useState(false);
+
+  useEffect(() => {
+    const runs = activeStats?.runs ?? 0;
+    const wickets = activeStats?.wickets ?? 0;
+
+    if (prevRunsRef.current !== null && runs !== prevRunsRef.current) {
+      setPulseRun(true);
+      const t = setTimeout(() => setPulseRun(false), 1300);
+      return () => clearTimeout(t);
+    }
+    if (prevWicketsRef.current !== null && wickets > prevWicketsRef.current) {
+      setPulseWicket(true);
+      const t = setTimeout(() => setPulseWicket(false), 1500);
+      return () => clearTimeout(t);
+    }
+    prevRunsRef.current = runs;
+    prevWicketsRef.current = wickets;
+  }, [activeStats?.runs, activeStats?.wickets]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.innerWidth >= 640) {
+      setCollapsed(false);
+      return;
+    }
+    if (collapsedRef.current) return;
+    const onScroll = () => {
+      setCollapsed(window.scrollY > 80);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const lastThreePills =
+    thisOverBalls.length > 0
+      ? thisOverBalls.slice(-3).map((b) => formatBallPill(b))
+      : [];
+
   return (
-    <header className="broadcast-frame sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/95 backdrop-blur-xl shadow-2xl shadow-black/30">
+          <header className="broadcast-frame sticky top-0 z-30 border-b border-line/90 bg-bg-deep/95 backdrop-blur-xl sm:shadow-[0_1px_0_rgba(16,185,129,0.25)]">
       <div className="mx-auto max-w-2xl px-4 pb-4 pt-4 sm:px-6">
         {/* Top Broadcast Utility Bar */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 shadow-sm shadow-emerald-500/10">
-                <div className="h-3 w-3 rounded-full bg-emerald-400 opacity-70" />
-                <div className="h-1 w-3 rounded-full bg-emerald-400/50 translate-y-1" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent/15 shadow-sm shadow-accent/10">
+                <div className="h-3 w-3 rounded-full bg-accent-light opacity-70" />
+                <div className="h-1 w-3 rounded-full bg-accent-light/50 translate-y-1" />
               </div>
-              <span className="text-lg font-black tracking-tight text-white sm:text-xl">
+              <span className="text-lg font-black tracking-tight text-text-primary sm:text-xl">
                 KRIK<span className="text-gradient-emerald">BUZZ</span>
               </span>
             </div>
@@ -145,7 +199,7 @@ export function ScoreboardCard({
                 onClick={onSimulateBall}
                 disabled={simulating}
                 aria-label="Simulate next ball"
-                className="btn-premium inline-flex items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-[11px] font-semibold text-amber-300 shadow-md shadow-amber-500/10 transition hover:bg-amber-500/25 hover:shadow-lg hover:shadow-amber-500/20 disabled:opacity-50"
+                className="btn-premium inline-flex items-center gap-1.5 rounded-lg border border-amber/50 bg-amber/15 px-3 py-1.5 text-[11px] font-semibold text-amber tabular-nums-strict shadow-md shadow-amber/10 transition hover:bg-amber/25 hover:shadow-lg hover:shadow-amber/20 disabled:opacity-50"
               >
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Next Ball</span>
@@ -153,17 +207,17 @@ export function ScoreboardCard({
             )}
 
             {auth ? (
-              <div className="flex items-center gap-2 rounded-lg border border-slate-800/90 bg-slate-900/95 px-3 py-1.5 shadow-sm">
+              <div className="flex items-center gap-2 rounded-lg border border-line/90 bg-bg-surface/95 px-3 py-1.5 shadow-sm">
                 {auth.user.role === 'ADMIN' ? (
-                  <Shield className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                  <Shield className="h-4 w-4 text-amber" aria-hidden="true" />
                 ) : (
-                  <UserCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                  <UserCheck className="h-4 w-4 text-accent-light" aria-hidden="true" />
                 )}
                 <div className="leading-tight">
-                  <span className="block max-w-[100px] truncate text-[11px] font-semibold text-slate-100">
+                  <span className="block max-w-[100px] truncate text-[11px] font-semibold text-text-primary">
                     {auth.user.name}
                   </span>
-                  <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-text-dim">
                     {auth.user.role}
                   </span>
                 </div>
@@ -171,7 +225,7 @@ export function ScoreboardCard({
                   type="button"
                   onClick={onLogout}
                   aria-label="Sign out"
-                  className="ml-1 rounded p-1 text-slate-400 transition hover:text-rose-300 hover:bg-rose-500/10"
+                  className="ml-1 rounded p-1 text-text-dim transition hover:text-rose hover:bg-rose/10"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -180,7 +234,7 @@ export function ScoreboardCard({
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="btn-premium inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 shadow-md shadow-emerald-500/10 transition hover:bg-emerald-500/25 hover:shadow-lg hover:shadow-emerald-500/20"
+                className="btn-premium inline-flex items-center gap-1.5 rounded-lg border border-accent/50 bg-accent/15 px-3 py-1.5 text-xs font-semibold text-accent-light shadow-md shadow-accent/10 transition hover:bg-accent/25 hover:shadow-lg hover:shadow-accent/20"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 Sign In
@@ -191,15 +245,54 @@ export function ScoreboardCard({
 
         {/* Offline Cached Indicator */}
         {status === 'OFFLINE' && lastCachedAt && (
-          <div className="mt-3 animate-pulse-glow rounded-lg border border-rose-500/30 bg-rose-950/40 px-3 py-1.5 text-[11px] text-rose-200">
+          <div className="mt-3 rounded-lg border border-rose/30 bg-rose/10 px-3 py-1.5 text-[11px] text-rose tabular-nums-strict">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
+              <span className="h-1.5 w-1.5 rounded-full bg-rose" />
               Offline mode — showing last cached scorecard from{' '}
               {new Date(lastCachedAt).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
               })}
             </span>
+          </div>
+        )}
+
+        {/* Mobile collapsed compact bar: shown when scrollY > 80 on <640px */}
+        {collapsed && window.innerWidth < 640 && (
+          <div
+            className="mx-auto max-w-3xl mt-3 rounded-xl border border-accent/30 bg-bg-elevated px-3 py-2 shadow-md shadow-accent/10">
+            <div className="flex items-center gap-2">
+              <span
+                className={`text-lg font-extrabold tabular-nums-strict text-text-primary ${pulseRun ? 'animate-score-pop' : ''}`}
+                aria-label={`${activeStats?.runs ?? 0} runs`}
+              >
+                {activeStats?.runs ?? 0}
+              </span>
+              <span className="text-lg font-extrabold tabular-nums-strict text-rose/80">
+                /{activeStats?.wickets ?? 0}
+              </span>
+              <span className="text-xs tabular-nums-strict text-text-dim">
+                ({activeStats?.overs ?? '0.0'} ov)
+              </span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-text-dim">
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums-strict text-accent-light">
+                <span className="h-2 w-2 rounded-full bg-accent-light opacity-70" />
+                LIVE
+              </span>
+              <span className="ml-auto flex items-center gap-1.5">
+                {lastThreePills.map((pill) => (
+                  <span
+                    key={pill.label}
+                    className={`inline-flex h-5 min-w-[22px] items-center justify-center rounded-full border px-1 text-[10px] tabular-nums-strict shadow-sm ${pill.className}`}
+                    aria-label={pill.label}
+                  >
+                    {pill.label}
+                  </span>
+                ))}
+              </span>
+            </div>
           </div>
         )}
 
@@ -217,46 +310,50 @@ export function ScoreboardCard({
             <div className="mt-4 skeleton h-8 w-full rounded-lg" />
           </div>
         ) : (
+          <div
+            className={`overflow-hidden transition-all duration-300 ${collapsed && window.innerWidth < 640 ? 'max-h-[60px]' : ''}`}
+            aria-hidden={collapsed && window.innerWidth < 640 ? 'true' : 'false'}
+          >
           <section
             aria-label="Live match scoreboard"
-            className="broadcast-card broadcast-card-glow mt-3 rounded-2xl border border-slate-800/95 p-4 shadow-2xl shadow-black/50"
+            className="broadcast-card mt-3 p-4"
           >
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-200">
+                <p className="truncate text-sm font-semibold text-text-primary">
                   {battingTeam}{' '}
-                  <span className="font-normal text-slate-500">vs {bowlingTeam}</span>
+                  <span className="font-normal text-text-dim">vs {bowlingTeam}</span>
                 </p>
               </div>
-              <span className="shrink-0 rounded-full border border-slate-700/80 bg-slate-800/90 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-slate-300 shadow-sm">
+              <span className="shrink-0 rounded-full border border-line/80 bg-bg-elevated/90 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-text-dim shadow-sm">
                 {activeInnings === 1 ? '1st Innings' : '2nd Innings'}
               </span>
             </div>
 
             <div className="mt-2 flex items-baseline justify-between gap-4">
-              <div className="flex items-baseline gap-3 tabular-nums">
-                <span className="text-4xl font-extrabold tracking-tight text-white score-glow transition-all duration-300">
+              <div className="flex items-baseline gap-3 tabular-nums-strict">
+                <span className={`text-4xl font-extrabold tracking-tight text-text-primary ${pulseRun ? 'animate-score-pop' : ''}`}>
                   {activeStats?.runs ?? 0}
                 </span>
-                <span className="text-4xl font-extrabold tracking-tight text-rose-400/80">
+                <span className={`text-4xl font-extrabold tracking-tight text-rose/80 ${pulseWicket ? 'animate-wicket-flash' : ''}`} aria-live="polite">
                   /{activeStats?.wickets ?? 0}
                 </span>
-                <span className="text-sm font-medium text-slate-400">
+                <span className="text-sm font-medium text-text-dim">
                   ({activeStats?.overs ?? '0.0'} / {match?.oversLimit ?? 20} ov)
                 </span>
               </div>
 
-              <div className="text-right tabular-nums">
+              <div className="text-right tabular-nums-strict">
                 <div className="flex items-center justify-end gap-2">
-                  <span className="text-[11px] uppercase tracking-widest text-slate-500">
+                  <span className="text-[11px] uppercase tracking-widest text-text-dim">
                     CRR
                   </span>
-                  <span className="text-sm font-bold text-emerald-400 tabular-nums transition-all duration-200">
+                  <span className="text-sm font-bold text-accent-light tabular-nums-strict transition-all duration-200">
                     {(activeStats?.runRate ?? 0).toFixed(2)}
                   </span>
                 </div>
                 {activeInnings === 2 && firstInningsStats && (
-                  <p className="mt-1 text-[11px] font-semibold text-amber-300">
+                  <p className="mt-1 text-[11px] font-semibold text-amber">
                     Target: {firstInningsStats.runs + 1}
                   </p>
                 )}
@@ -264,22 +361,22 @@ export function ScoreboardCard({
             </div>
 
             {/* Batter & Bowler Strip */}
-            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-800/80 pt-3 text-[11px]">
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line/80 pt-3 text-[11px]">
               <div className="min-w-0 space-y-1">
-                <div className="flex items-center justify-between gap-2 text-slate-100">
+                <div className="flex items-center justify-between gap-2 text-text-primary">
                   <span className="truncate font-semibold">
                     {strikerName}
-                    <span className="text-emerald-400 tabular-nums">*</span>
+                    <span className="text-accent-light tabular-nums-strict">*</span>
                   </span>
-                  <span className="shrink-0 tabular-nums text-slate-300 transition-all duration-200">
+                  <span className="shrink-0 tabular-nums-strict text-text-dim transition-all duration-200">
                     {strikerStats
                       ? `${strikerStats.runs}(${strikerStats.balls})`
                       : '0(0)'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-slate-400">
+                <div className="flex items-center justify-between gap-2 text-text-dim">
                   <span className="truncate">{nonStrikerName}</span>
-                  <span className="shrink-0 tabular-nums transition-all duration-200">
+                  <span className="shrink-0 tabular-nums-strict transition-all duration-200">
                     {nonStrikerStats
                       ? `${nonStrikerStats.runs}(${nonStrikerStats.balls})`
                       : '0(0)'}
@@ -287,13 +384,13 @@ export function ScoreboardCard({
                 </div>
               </div>
 
-              <div className="min-w-0 border-l border-slate-800/80 pl-3">
-                <p className="text-[10px] uppercase tracking-widest text-slate-500">
+              <div className="min-w-0 border-l border-line/80 pl-3">
+                <p className="text-[10px] uppercase tracking-widest text-text-dim">
                   Bowler
                 </p>
-                <div className="mt-0.5 flex items-center justify-between gap-1 text-slate-200">
+                <div className="mt-0.5 flex items-center justify-between gap-1 text-text-primary">
                   <span className="truncate font-semibold">{bowlerName}</span>
-                  <span className="shrink-0 tabular-nums text-slate-300 transition-all duration-200">
+                  <span className="shrink-0 tabular-nums-strict text-text-dim transition-all duration-200">
                     {bowlerStats
                       ? `${bowlerStats.wickets}-${bowlerStats.runsConceded} (${formatBowlerOvers(bowlerStats.legalBalls)})`
                       : '0-0 (0.0)'}
@@ -303,8 +400,8 @@ export function ScoreboardCard({
             </div>
 
             {/* Horizontally Scrolling "This Over" Pill Strip */}
-            <div className="mt-3 flex items-center gap-2 border-t border-slate-800/80 pt-3">
-              <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            <div className="mt-3 flex items-center gap-2 border-t border-line/80 pt-3">
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-text-dim">
                 Over {currentOverNumber}
               </span>
               <div
@@ -312,7 +409,7 @@ export function ScoreboardCard({
                 aria-label="Current over deliveries"
               >
                 {thisOverBalls.length === 0 ? (
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-text-dim">
                     Waiting for first delivery...
                   </span>
                 ) : (
@@ -322,7 +419,7 @@ export function ScoreboardCard({
                       <span
                         key={ball.seq}
                         aria-label={`Ball ${ball.over}.${ball.ballInOver}: ${pill.label}`}
-                        className={`inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-full border px-1.5 text-[11px] tabular-nums ${pill.className}`}
+                        className={`inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-full border px-1.5 text-[11px] tabular-nums-strict ${pill.className}`}
                       >
                         {pill.label}
                       </span>
@@ -332,18 +429,35 @@ export function ScoreboardCard({
               </div>
             </div>
           </section>
+        </div>
         )}
 
-        {/* Latest Innings Summary Banner */}
+        {/* AI Highlights slim collapsible ticker, directly beneath the scoreboard */}
         {latestSummary && (
-          <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-4 py-3 text-xs shadow-md shadow-emerald-500/10">
-            <div className="mb-1 flex items-center gap-1.5 font-semibold text-emerald-300">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Innings {latestSummary.innings} AI Highlights
-            </div>
-            <p className="whitespace-pre-line text-[11px] leading-relaxed text-slate-200">
-              {latestSummary.summary}
-            </p>
+          <div
+            className="mx-auto max-w-3xl mt-2 rounded-xl border border-accent/30 bg-accent/10 px-3 transition-all duration-200"
+            style={{ maxHeight: tickerExpanded ? '200px' : 'auto', minHeight: tickerExpanded ? 'auto' : '44px' }}
+          >
+            <button
+              type="button"
+              onClick={() => setTickerExpanded((v) => !v)}
+              className="w-full flex items-center gap-2 text-left text-xs font-semibold text-text-primary hover:bg-accent/10 rounded-md px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              aria-expanded={tickerExpanded}
+              aria-label="AI Highlights — expand or collapse"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-accent-light shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                Innings {latestSummary.innings} AI Highlights · {latestSummary.summary}
+              </span>
+              <span className="ml-auto shrink-0 text-[10px] font-bold uppercase tracking-widest text-text-dim">
+                {tickerExpanded ? 'Collapse' : 'Expand'}
+              </span>
+            </button>
+            {tickerExpanded && (
+              <p className="mt-1.5 px-2 pb-2 text-[11px] leading-relaxed text-text-primary">
+                {latestSummary.summary}
+              </p>
+            )}
           </div>
         )}
       </div>

@@ -96,7 +96,7 @@ export function ChatTab({
 
   return (
         <div
-      className="broadcast-card-glow rounded-2xl border border-slate-800/95 bg-slate-900/85 shadow-2xl shadow-black/30 overflow-hidden">
+      className="broadcast-card rounded-xl overflow-hidden">
       {/* Message List */}
       <div
         className="h-[380px] media-card user relative flex flex-col p-4"
@@ -104,38 +104,39 @@ export function ChatTab({
       >
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <MessageSquare className="h-8 w-8 text-slate-600" aria-hidden="true" />
-            <p className="mt-2.5 text-sm font-semibold text-slate-300">
+            <MessageSquare className="h-8 w-8 text-text-dim" aria-hidden="true" />
+            <p className="mt-2.5 text-sm font-semibold text-text-dim">
               Match chat is quiet
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-text-dim">
               Share your reactions - messages are moderated live by Gemini AI.
             </p>
           </div>
         ) : (
           messages.map((msg) => {
             const isMine = auth?.user.id === msg.userId;
+            const accentBar = isMine
+              ? 'border-amber/60'
+              : 'border-line/80';
+
             return (
               <div
                 key={msg.id}
                 className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
-                    isMine
-                      ? 'max-w-[82%] rounded-br-sm border border-emerald-500/30 bg-emerald-500/15 text-emerald-50'
-                      : 'max-w-[82%] rounded-bl-sm border border-slate-800 bg-slate-950/90 text-slate-100'
-                  }`}
+                  className={`rounded-xl px-3.5 py-2 text-sm shadow-sm ${isMine
+                      ? 'max-w-[82%] rounded-br-sm border border-accent/30 bg-accent/15 text-accent'
+                      : 'max-w-[82%] rounded-bl-sm border border-line bg-bg-deep/90 text-text-primary'}
+                  `}
                 >
-                  <div className="mb-0.5 flex items-center gap-2 text-[10px]">
+                  <div className={`mb-0.5 flex items-center gap-2 text-[10px] ${accentBar} pl-2`}>
                     <span
-                      className={`font-bold ${
-                        isMine ? 'text-emerald-300' : 'text-sky-300'
-                      }`}
+                      className={`font-bold ${isMine ? 'text-accent-light' : 'text-sky-light'}`}
                     >
                       {msg.userName ?? 'Fan'}
                     </span>
-                    <span className="text-slate-500 tabular-nums">
+                    <span className="text-text-dim tabular-nums-strict">
                       {new Date(msg.createdAt).toLocaleTimeString([], {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -157,16 +158,15 @@ export function ChatTab({
       {toast && (
         <div
           role="alert"
-          className={`mx-4 mb-2 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs shadow-lg ${
-            toast.kind === 'rate_limit'
-              ? 'border-amber-500/40 bg-amber-900/30 text-amber-200'
-              : 'border-rose-500/40 bg-rose-900/30 text-rose-200'
+          className={`mx-4 mb-2 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs shadow-lg ${toast.kind === 'rate_limit'
+              ? 'border-amber/40 bg-amber/20 text-amber'
+              : 'border-rose/40 bg-rose/20 text-rose'
           }`}
         >
           {toast.kind === 'rate_limit' ? (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
           ) : (
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose" aria-hidden="true" />
           )}
           <div>
             <p className="font-semibold">{toast.title}</p>
@@ -180,7 +180,7 @@ export function ChatTab({
       {/* Composer */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-slate-800/95 px-4 py-3.5"
+        className="flex items-center gap-2 border-t border-line/95 px-4 py-3.5"
       >
         {auth ? (
           <>
@@ -194,13 +194,13 @@ export function ChatTab({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Say something about the over..."
-              className="min-w-0 flex-1 rounded-xl border border-slate-700/90 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
+              className="min-w-0 flex-1 rounded-xl border border-line/90 bg-bg-deep px-3.5 py-2.5 text-sm text-text-primary placeholder-text-dim shadow-sm focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
             <button
               type="submit"
               disabled={sending || text.trim().length === 0}
               aria-label="Send chat message"
-              className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-emerald-500/20"
+              className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-bg-deep transition hover:bg-accent-light disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-accent/20"
             >
               {sending ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -210,14 +210,14 @@ export function ChatTab({
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            onClick={onRequireAuth}
-            className="btn-premium flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700/90 bg-slate-950/95 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300"
-          >
-            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            Sign in to join the fan chat
-          </button>
+                      <button
+              type="button"
+              onClick={onRequireAuth}
+              className="btn-premium flex w-full items-center justify-center gap-2 rounded-xl border border-line/90 bg-bg-deep/95 py-2.5 text-xs font-semibold text-text-primary transition hover:border-accent/50 hover:text-accent-light"
+            >
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Sign in to join the fan chat
+            </button>
         )}
       </form>
     </div>

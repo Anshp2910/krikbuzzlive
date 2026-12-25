@@ -69,25 +69,27 @@ export function AuthModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-bg-deep/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
     >
       <div className="relative w-full max-w-md overflow-hidden shadow-2xl shadow-black/50">
-        <div className="absolute top-0 inset-x-0 h-14 bg-gradient-to-b from-emerald-500/10 to-transparent" />
-        <div className="relative flex min-h-[360px] flex-col bg-slate-950/95 px-6 py-5 sm:rounded-2xl">
-          <div className="mx-auto max-w-md">
-            <div className="flex items-center justify-between border-b border-slate-800/95 pb-4">
+        {mode === 'login' && (
+          <div className="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-accent/20 via-accent/5 to-transparent" />
+        )}
+        <div className="relative flex min-h-[360px] flex-col bg-bg-deep/95 px-6 py-5 sm:rounded-2xl">
+                      <div className="mx-auto max-w-md">
+            <div className="flex items-center justify-between border-b border-line/95 pb-4">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 shadow-sm shadow-emerald-500/10">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 text-accent-light shadow-sm shadow-accent/10">
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <h2 id="auth-modal-title" className="text-base font-bold text-white">
+                  <h2 id="auth-modal-title" className="text-base font-bold text-text-primary">
                     {mode === 'login' ? 'Sign in to Krikbuzz' : 'Create Fan Account'}
                   </h2>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-text-dim">
                     Predict overs and join live match chat
                   </p>
                 </div>
@@ -96,14 +98,14 @@ export function AuthModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close authentication modal"
-                className="btn-premium rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="btn-premium rounded-lg p-1.5 text-text-dim transition hover:bg-line/80 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div
-              className="mb-4 grid grid-cols-2 rounded-xl border border-slate-800/95 bg-slate-950/90 p-1 shadow-sm"
+              className="mb-4 grid grid-cols-2 rounded-xl border border-line/95 bg-bg-deep/90 p-1 shadow-sm"
               role="tablist"
               aria-label="Authentication mode"
             >
@@ -115,11 +117,10 @@ export function AuthModal({
                   setMode('login');
                   setError(null);
                 }}
-                className={`relative rounded-lg py-1.5 text-xs font-semibold transition-colors duration-200 ${
-                  mode === 'login'
-                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
+                className={`relative rounded-lg py-1.5 text-xs font-semibold transition-colors duration-200 ${mode === 'login'
+                    ? 'bg-accent text-bg-deep shadow-md shadow-accent/20'
+                    : 'text-text-dim hover:text-text-primary'}
+                `}
               >
                 Log In
               </button>
@@ -131,11 +132,10 @@ export function AuthModal({
                   setMode('signup');
                   setError(null);
                 }}
-                className={`relative rounded-lg py-1.5 text-xs font-semibold transition-colors duration-200 ${
-                  mode === 'signup'
-                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                    : 'text-slate-400 hover:text-white'
-                }`}
+                className={`relative rounded-lg py-1.5 text-xs font-semibold transition-colors duration-200 ${mode === 'signup'
+                    ? 'bg-accent text-bg-deep shadow-md shadow-accent/20'
+                    : 'text-text-dim hover:text-text-primary'}
+                `}
               >
                 Sign Up
               </button>
@@ -144,7 +144,7 @@ export function AuthModal({
             {error && (
               <div
                 role="alert"
-                className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+                className="mb-4 rounded-xl border border-rose/40 bg-rose/10 px-3.5 py-2.5 text-xs text-rose"
               >
                 {error}
               </div>
@@ -155,13 +155,13 @@ export function AuthModal({
                 <div>
                   <label
                     htmlFor="auth-name"
-                    className="mb-1 block text-xs font-medium text-slate-300"
+                    className="mb-1 block text-xs font-medium text-text-dim"
                   >
                     Display Name
                   </label>
                   <div className="relative">
                     <User
-                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-dim"
                       aria-hidden="true"
                     />
                     <input
@@ -171,7 +171,7 @@ export function AuthModal({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Virat Fan"
-                      className="w-full rounded-xl border border-slate-700/90 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
+                      className="w-full rounded-xl border border-line/90 bg-bg-deep py-2.5 pl-9 pr-3 text-sm text-text-primary placeholder-text-dim shadow-sm focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     />
                   </div>
                 </div>
@@ -180,13 +180,13 @@ export function AuthModal({
               <div>
                 <label
                   htmlFor="auth-email"
-                  className="mb-1 block text-xs font-medium text-slate-300"
+                  className="mb-1 block text-xs font-medium text-text-dim"
                 >
                   Email
                 </label>
                 <div className="relative">
                   <Mail
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-dim"
                     aria-hidden="true"
                   />
                   <input
@@ -196,7 +196,7 @@ export function AuthModal({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="fan@krikbuzz.live"
-                    className="w-full rounded-xl border border-slate-700/90 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
+                    className="w-full rounded-xl border border-line/90 bg-bg-deep py-2.5 pl-9 pr-3 text-sm text-text-primary placeholder-text-dim shadow-sm focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   />
                 </div>
               </div>
@@ -204,13 +204,13 @@ export function AuthModal({
               <div>
                 <label
                   htmlFor="auth-password"
-                  className="mb-1 block text-xs font-medium text-slate-300"
+                  className="mb-1 block text-xs font-medium text-text-dim"
                 >
                   Password
                 </label>
                 <div className="relative">
                   <Lock
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-dim"
                     aria-hidden="true"
                   />
                   <input
@@ -222,7 +222,7 @@ export function AuthModal({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••"
-                    className="w-full rounded-xl border border-slate-700/90 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-500 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
+                    className="w-full rounded-xl border border-line/90 bg-bg-deep py-2.5 pl-9 pr-3 text-sm text-text-primary placeholder-text-dim shadow-sm focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   />
                 </div>
               </div>
@@ -230,18 +230,18 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn-premium mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-2.5 text-sm font-bold text-slate-950 transition-colors duration-200 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60 shadow-lg shadow-emerald-500/30"
+                className="btn-premium mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-2.5 text-sm font-bold text-bg-deep transition-colors duration-200 hover:bg-accent-light disabled:cursor-not-allowed disabled:opacity-60 shadow-lg shadow-accent/30"
               >
-                {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {submitting && <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden="true" />}
                 {mode === 'login' ? 'Log In' : 'Create Account'}
               </button>
             </form>
 
             {mode === 'login' && (
-              <div className="mt-4 rounded-xl border border-slate-800/95 bg-slate-950/80 p-3.5 text-[11px] text-slate-400 shadow-inner">
-                <span className="font-semibold text-slate-300">Demo credentials:</span>{' '}
-                Fan <code className="text-emerald-300">fan@krikbuzz.live / fan123</code> ·
-                Admin <code className="text-amber-300">admin@krikbuzz.live / admin123</code>
+              <div className="mt-4 rounded-xl border border-line/95 bg-bg-deep/80 p-3.5 text-[11px] text-text-dim shadow-inner">
+                <span className="font-semibold text-text-primary">Demo credentials:</span>{' '}
+                Fan <code className="text-accent-light">fan@krikbuzz.live / fan123</code> ·
+                Admin <code className="text-amber">admin@krikbuzz.live / admin123</code>
               </div>
             )}
           </div>
