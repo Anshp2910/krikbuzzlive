@@ -6,7 +6,6 @@ import { createAuthRouter } from './routes/auth';
 import { createMatchesRouter } from './routes/matches';
 import { Db } from 'mongodb';
 import { ssoProxyRouter } from './routes/ssoProxy';
-import { ssoProxyRouter } from './routes/ssoProxy';
 
 export function createApp(db: Db) {
   const app = express();
