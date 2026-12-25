@@ -28,7 +28,8 @@ function toWsUrl(httpUrl: string): string {
   return httpUrl.replace(/^https/, 'wss').replace(/\/+$/, '');
 }
 
-export const WS_URL = process.env.NEXT_PUBLIC_WS_URL || toWsUrl(API_URL);
+export const API_BASE = API_URL.endsWith('/api') ? API_URL.slice(0, -4) : API_URL;
+export const WS_URL = process.env.NEXT_PUBLIC_WS_URL || toWsUrl(API_BASE);
 
 
 export class ApiError extends Error {
