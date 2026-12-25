@@ -4,8 +4,10 @@ import './globals.css';
 
 // Site origin for OG/Twitter metadata. Set NEXT_PUBLIC_SITE_URL on Vercel if
 // the domain changes; the default is the current production deployment.
+const DEPLOY_ORIGIN = 'https://frontend-8i1t4n5zh-anshp2910s-projects.vercel.app';
+
 const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://krikbuzzlive.com/'
+  process.env.NEXT_PUBLIC_SITE_URL ?? DEPLOY_ORIGIN
 ).replace(/\/+$/, '');
 const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 
@@ -59,6 +61,11 @@ export default function RootLayout({
       <body className="min-h-screen bg-slate-950 text-slate-100 antialiased bg-[radial-gradient(ellipse_at_top,_var(--bg-deep),_var(--bg-deep))]">
         <PwaRegistrar />
         {children}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(()=>{try{if(typeof window!=="undefined"&&window.dispatchEvent){window.dispatchEvent(new CustomEvent("krikbuzz:track",{detail:{event:"page_view",page:"home"}}))}}catch(e){}})`,
+          }}
+        />
       </body>
     </html>
   );

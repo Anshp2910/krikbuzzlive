@@ -130,7 +130,9 @@ export function ScoreboardCard({
       : null;
 
   const collapsedRef = useRef<boolean>(false);
+  const _collapsedRef = collapsedRef;
   const [collapsed, setCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [tickerExpanded, setTickerExpanded] = useState(false);
   const prevRunsRef = useRef<number | null>(null);
   const prevWicketsRef = useRef<number | null>(null);
@@ -156,17 +158,16 @@ export function ScoreboardCard({
   }, [activeStats?.runs, activeStats?.wickets]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || window.innerWidth >= 640) {
-      setCollapsed(false);
-      return;
+    if (typeof window === 'undefined') return;
+    const mobile = window.innerWidth < 640;
+    setIsMobile(mobile);
+    setCollapsed(false);
+    if (mobile) {
+      const onScroll = () => setCollapsed(window.scrollY > 80);
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+      return () => window.removeEventListener('scroll', onScroll);
     }
-    if (collapsedRef.current) return;
-    const onScroll = () => {
-      setCollapsed(window.scrollY > 80);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const lastThreePills =
@@ -258,7 +259,7 @@ export function ScoreboardCard({
         )}
 
         {/* Mobile collapsed compact bar: shown when scrollY > 80 on <640px */}
-        {collapsed && window.innerWidth < 640 && (
+        {collapsed && isMobile && (
           <div
             className="mx-auto max-w-3xl mt-3 rounded-xl border border-accent/30 bg-bg-elevated px-3 py-2 shadow-md shadow-accent/10">
             <div className="flex items-center gap-2">
@@ -311,8 +312,8 @@ export function ScoreboardCard({
           </div>
         ) : (
           <div
-            className={`overflow-hidden transition-all duration-300 ${collapsed && window.innerWidth < 640 ? 'max-h-[60px]' : ''}`}
-            aria-hidden={collapsed && window.innerWidth < 640 ? 'true' : 'false'}
+            className={`overflow-hidden transition-all duration-300 ${collapsed && isMobile ? 'max-h-[60px]' : ''}`}
+            aria-hidden={collapsed && isMobile ? 'true' : 'false'}
           >
           <section
             aria-label="Live match scoreboard"
@@ -330,12 +331,12 @@ export function ScoreboardCard({
               </span>
             </div>
 
-            <div className="mt-2 flex items-baseline justify-between gap-4">
+                          <div className="mt-2 flex items-baseline justify-between gap-4">
               <div className="flex items-baseline gap-3 tabular-nums-strict">
-                <span className={`text-4xl font-extrabold tracking-tight text-text-primary ${pulseRun ? 'animate-score-pop' : ''}`}>
+                <span className={`text-[clamp(2rem,8vw,4.25rem)] font-extrabold tracking-tight text-text-primary ${pulseRun ? 'animate-score-pop' : ''}`}>
                   {activeStats?.runs ?? 0}
                 </span>
-                <span className={`text-4xl font-extrabold tracking-tight text-rose/80 ${pulseWicket ? 'animate-wicket-flash' : ''}`} aria-live="polite">
+                <span className={`text-[clamp(2rem,8vw,4.25rem)] font-extrabold tracking-tight text-rose/80 ${pulseWicket ? 'animate-wicket-flash' : ''}`} aria-live="polite">
                   /{activeStats?.wickets ?? 0}
                 </span>
                 <span className="text-sm font-medium text-text-dim">
@@ -348,12 +349,12 @@ export function ScoreboardCard({
                   <span className="text-[11px] uppercase tracking-widest text-text-dim">
                     CRR
                   </span>
-                  <span className="text-sm font-bold text-accent-light tabular-nums-strict transition-all duration-200">
+                  <span className="text-lg font-bold text-accent-light tabular-nums-strict transition-all duration-200">
                     {(activeStats?.runRate ?? 0).toFixed(2)}
                   </span>
                 </div>
                 {activeInnings === 2 && firstInningsStats && (
-                  <p className="mt-1 text-[11px] font-semibold text-amber">
+                  <p className="mt-1 text-sm font-semibold text-amber">
                     Target: {firstInningsStats.runs + 1}
                   </p>
                 )}

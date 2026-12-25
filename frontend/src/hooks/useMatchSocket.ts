@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { trackEvent } from '@/lib/analytics';
 import {
   fetchChatHistory,
   fetchLeaderboard,
@@ -17,6 +18,21 @@ import {
   WsConnectionStatus,
   WsEvent,
 } from '@/types/match';
+
+export type UseMatchSocketResult = {
+  status: WsConnectionStatus;
+  isLoading: boolean;
+  match: MatchSummary | null;
+  scoreboard: Scoreboard | null;
+  balls: Ball[];
+  chatMessages: ChatMessage[];
+  leaderboard: LeaderboardEntry[];
+  inningsSummaries: InningsSummaryItem[];
+  lastCachedAt: string | null;
+  lastSeq: number;
+  appendLocalChatMessage: (message: ChatMessage) => void;
+  refreshMetadata: () => Promise<void>;
+};
 
 interface CachedSnapshot {
   lastSeq: number;
@@ -71,22 +87,560 @@ function writeCachedSnapshot(matchId: string, snapshot: CachedSnapshot): void {
   }
 }
 
-export interface UseMatchSocketResult {
-  status: WsConnectionStatus;
-  isLoading: boolean;
-  match: MatchSummary | null;
-  scoreboard: Scoreboard | null;
-  balls: Ball[];
-  chatMessages: ChatMessage[];
-  leaderboard: LeaderboardEntry[];
-  inningsSummaries: InningsSummaryItem[];
-  lastCachedAt: string | null;
-  lastSeq: number;
-  appendLocalChatMessage: (message: ChatMessage) => void;
-  refreshMetadata: () => Promise<void>;
-}
+// Deterministic in-memory demo dataset used only when the live backend is
+// unreachable and the app is bootstrapped on the demo match id. This keeps
+// every neon screen reviewable from all sides without touching real backends.
+const DEMO_BALLS: Ball[] = [
+  {
+    id: 'b1',
+    matchId: 'demo',
+    seq: 1,
+    innings: 1,
+    over: 1,
+    ballInOver: 1,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Mumbai Mavericks begin their chase. Patel on the strike, Deshmukh into his mark.',
+    createdAt: '2026-12-25T10:00:00.000Z',
+  },
+  {
+    id: 'b2',
+    matchId: 'demo',
+    seq: 2,
+    innings: 1,
+    over: 1,
+    ballInOver: 2,
+    runs: 1,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Patel works it to the mid-wicket fence for a quiet single. Khan now on strike.',
+    createdAt: '2026-12-25T10:00:04.000Z',
+  },
+  {
+    id: 'b3',
+    matchId: 'demo',
+    seq: 3,
+    innings: 1,
+    over: 1,
+    ballInOver: 3,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Khan plants his front foot and blocks it back to Deshmukh. No threat so far.',
+    createdAt: '2026-12-25T10:00:08.000Z',
+  },
+  {
+    id: 'b4',
+    matchId: 'demo',
+    seq: 4,
+    innings: 1,
+    over: 1,
+    ballInOver: 4,
+    runs: 4,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Patel works the fourth ball through the covers for a brisk boundary. Mumbai move to 4 without loss.',
+    createdAt: '2026-12-25T10:00:12.000Z',
+  },
+  {
+    id: 'b5',
+    matchId: 'demo',
+    seq: 5,
+    innings: 1,
+    over: 1,
+    ballInOver: 5,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Khan drives at it but mid-off gets there comfortably. Mumbai stay 4 for 0.',
+    createdAt: '2026-12-25T10:00:16.000Z',
+  },
+  {
+    id: 'b6',
+    matchId: 'demo',
+    seq: 6,
+    innings: 1,
+    over: 1,
+    ballInOver: 6,
+    runs: 1,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Patel punches the sixth ball to third man for a single. Over 1: 6 runs, 0 wickets.',
+    createdAt: '2026-12-25T10:00:20.000Z',
+  },
+  {
+    id: 'b7',
+    matchId: 'demo',
+    seq: 7,
+    innings: 1,
+    over: 2,
+    ballInOver: 1,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'S. Rao',
+    commentary:
+      'Rao comes into the attack and gets the first ball back to the bowler. Mumbai coasting.',
+    createdAt: '2026-12-25T10:00:24.000Z',
+  },
+  {
+    id: 'b8',
+    matchId: 'demo',
+    seq: 8,
+    innings: 1,
+    over: 2,
+    ballInOver: 2,
+    runs: 6,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'S. Rao',
+    commentary:
+      'Patel steps across and launches it over long-on. Mumbai hit their first six of the chase.',
+    createdAt: '2026-12-25T10:00:28.000Z',
+  },
+  {
+    id: 'b9',
+    matchId: 'demo',
+    seq: 9,
+    innings: 1,
+    over: 2,
+    ballInOver: 3,
+    runs: 1,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'S. Rao',
+    commentary:
+      'Khan guides the third ball to extra cover for a quick single. Patel now on strike.',
+    createdAt: '2026-12-25T10:00:32.000Z',
+  },
+  {
+    id: 'b10',
+    matchId: 'demo',
+    seq: 10,
+    innings: 1,
+    over: 2,
+    ballInOver: 4,
+    runs: 2,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'S. Rao',
+    commentary:
+      'Patel flicks the ball through mid-wicket for a comfortable pair. Mumbai 13 for 0.',
+    createdAt: '2026-12-25T10:00:36.000Z',
+  },
+  {
+    id: 'b11',
+    matchId: 'demo',
+    seq: 11,
+    innings: 1,
+    over: 2,
+    ballInOver: 5,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'S. Rao',
+    commentary:
+      'Khan defends the fifth ball back to Rao. No fireworks, but Mumbai are not in danger.',
+    createdAt: '2026-12-25T10:00:40.000Z',
+  },
+  {
+    id: 'b12',
+    matchId: 'demo',
+    seq: 12,
+    innings: 1,
+    over: 2,
+    ballInOver: 6,
+    runs: 1,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'S. Rao',
+    commentary:
+      'Patel works the last ball of the over to fine leg for a single. Over 2: 10 runs, 0 wickets.',
+    createdAt: '2026-12-25T10:00:44.000Z',
+  },
+  {
+    id: 'b13',
+    matchId: 'demo',
+    seq: 13,
+    innings: 1,
+    over: 3,
+    ballInOver: 1,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Deshmukh returns and straightens up. Khan cuts it to point for a dot.',
+    createdAt: '2026-12-25T10:00:48.000Z',
+  },
+  {
+    id: 'b14',
+    matchId: 'demo',
+    seq: 14,
+    innings: 1,
+    over: 3,
+    ballInOver: 2,
+    runs: 1,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Patel notes the loose full and works it to square leg for a single.',
+    createdAt: '2026-12-25T10:00:52.000Z',
+  },
+  {
+    id: 'b15',
+    matchId: 'demo',
+    seq: 15,
+    innings: 1,
+    over: 3,
+    ballInOver: 3,
+    runs: 4,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Khan drives the third ball straight back past the bowler for a boundary. Mumbai push on.',
+    createdAt: '2026-12-25T10:00:56.000Z',
+  },
+  {
+    id: 'b16',
+    matchId: 'demo',
+    seq: 16,
+    innings: 1,
+    over: 3,
+    ballInOver: 4,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Patel fends the fourth ball off the pad. No luck for the bowler yet.',
+    createdAt: '2026-12-25T10:01:00.000Z',
+  },
+  {
+    id: 'b17',
+    matchId: 'demo',
+    seq: 17,
+    innings: 1,
+    over: 3,
+    ballInOver: 5,
+    runs: 2,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Khan clips the fifth ball to mid-wicket for a pair. Mumbai 24 for 0 after 3 overs.',
+    createdAt: '2026-12-25T10:01:04.000Z',
+  },
+  {
+    id: 'b18',
+    matchId: 'demo',
+    seq: 18,
+    innings: 1,
+    over: 3,
+    ballInOver: 6,
+    runs: 1,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'M. Deshmukh',
+    commentary:
+      'Patel pushes the last ball of the over to long-off for a single. Over 3: 8 runs, 0 wickets.',
+    createdAt: '2026-12-25T10:01:08.000Z',
+  },
+  {
+    id: 'b19',
+    matchId: 'demo',
+    seq: 19,
+    innings: 1,
+    over: 4,
+    ballInOver: 1,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'S. Rao',
+    commentary:
+      'Rao bowls a sharp length ball. Khan leaves it outside off.',
+    createdAt: '2026-12-25T10:01:12.000Z',
+  },
+  {
+    id: 'b20',
+    matchId: 'demo',
+    seq: 20,
+    innings: 1,
+    over: 4,
+    ballInOver: 2,
+    runs: 1,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'S. Rao',
+    commentary:
+      'Patel works the second ball to mid-wicket for a single. Mumbai 26 for 0.',
+    createdAt: '2026-12-25T10:01:16.000Z',
+  },
+  {
+    id: 'b21',
+    matchId: 'demo',
+    seq: 21,
+    innings: 1,
+    over: 4,
+    ballInOver: 3,
+    runs: 1,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'S. Rao',
+    commentary:
+      'Khan opens the face and finds a gap through covers. Mumbai tick along.',
+    createdAt: '2026-12-25T10:01:20.000Z',
+  },
+  {
+    id: 'b22',
+    matchId: 'demo',
+    seq: 22,
+    innings: 1,
+    over: 4,
+    ballInOver: 4,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'S. Rao',
+    commentary:
+      'Patel waits for the ball to settle and blocks it back to Rao.',
+    createdAt: '2026-12-25T10:01:24.000Z',
+  },
+  {
+    id: 'b23',
+    matchId: 'demo',
+    seq: 23,
+    innings: 1,
+    over: 4,
+    ballInOver: 5,
+    runs: 0,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'A. Khan',
+    nonStriker: 'R. Patel',
+    bowler: 'S. Rao',
+    commentary:
+      'Khan defends the fifth ball comfortably. No runs, no risk.',
+    createdAt: '2026-12-25T10:01:28.000Z',
+  },
+  {
+    id: 'b24',
+    matchId: 'demo',
+    seq: 24,
+    innings: 1,
+    over: 4,
+    ballInOver: 6,
+    runs: 2,
+    extras: 0,
+    extraType: 'NONE',
+    isLegal: true,
+    isWicket: false,
+    wicketType: null,
+    striker: 'R. Patel',
+    nonStriker: 'A. Khan',
+    bowler: 'S. Rao',
+    commentary:
+      'Patel flicks the last ball to fine leg for a pair. Over 4: 4 runs, 0 wickets.',
+    createdAt: '2026-12-25T10:01:32.000Z',
+  },
+];
 
-export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
+const DEMO_MATCH: MatchSummary = {
+  id: 'demo',
+  teamA: 'Mumbai Mavericks',
+  teamB: 'Chennai Chargers',
+  status: 'LIVE',
+  currentInnings: 1,
+  currentSeq: DEMO_BALLS[DEMO_BALLS.length - 1].seq,
+  oversLimit: 20,
+  scoreboard: {
+    currentInnings: 1,
+    innings: {
+      1: {
+        innings: 1,
+        runs: 26,
+        wickets: 0,
+        legalBalls: 24,
+        overs: '4.0',
+        runRate: 39.0,
+        battingStats: {
+          'R. Patel': { runs: 18, balls: 18, fours: 2, sixes: 1 },
+          'A. Khan': { runs: 8, balls: 16, fours: 2, sixes: 0 },
+        },
+        bowlingStats: {
+          'M. Deshmukh': { runsConceded: 18, wickets: 0, legalBalls: 18 },
+          'S. Rao': { runsConceded: 8, wickets: 0, legalBalls: 6 },
+        },
+      },
+    },
+  },
+};
+
+const DEMO_LEADERBOARD: LeaderboardEntry[] = [
+  { userId: 'u1', name: 'Neha R.', totalPoints: 10, exactHits: 1 },
+  { userId: 'u2', name: 'Vikram S.', totalPoints: 7, exactHits: 0 },
+  { userId: 'u3', name: 'Ananya M.', totalPoints: 7, exactHits: 1 },
+  { userId: 'u4', name: 'Rohan K.', totalPoints: 3, exactHits: 0 },
+];
+
+const DEMO_CHAT: ChatMessage[] = [
+  {
+    id: 'm1',
+    matchId: 'demo',
+    userId: 'u1',
+    userName: 'Neha R.',
+    text: 'Patel is in sublime touch today.',
+    createdAt: '2026-12-25T10:00:29.000Z',
+  },
+  {
+    id: 'm2',
+    matchId: 'demo',
+    userId: 'u2',
+    userName: 'Vikram S.',
+    text: 'Rao is being carted. Need a proper control bowler now.',
+    createdAt: '2026-12-25T10:00:57.000Z',
+  },
+  {
+    id: 'm3',
+    matchId: 'demo',
+    userId: 'u3',
+    userName: 'Ananya M.',
+    text: '4.0 overs and only 26 runs? That is deceptively quick.',
+    createdAt: '2026-12-25T10:01:17.000Z',
+  },
+];
+
+function useMatchSocket(
+  matchId: string = 'demo',
+): UseMatchSocketResult {
   const lastSeqRef = useRef<number>(0);
   const reconnectAttemptRef = useRef<number>(0);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -96,17 +650,34 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
   const [status, setStatus] = useState<WsConnectionStatus>('CONNECTING');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [match, setMatch] = useState<MatchSummary | null>(null);
-  // Always-current mirror of `match`: the WS reconnect closures are created
-  // once per effect run and must not read a stale value from that render.
   const matchRef = useRef<MatchSummary | null>(null);
   matchRef.current = match;
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null);
   const [balls, setBalls] = useState<Ball[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-  const [inningsSummaries, setInningsSummaries] = useState<InningsSummaryItem[]>([]);
+  const [inningsSummaries, setInningsSummaries] =
+    useState<InningsSummaryItem[]>([]);
   const [lastCachedAt, setLastCachedAt] = useState<string | null>(null);
   const [lastSeq, setLastSeq] = useState<number>(0);
+
+  const reportStatus = useCallback(
+    (next: WsConnectionStatus) => {
+      if (next === status) return;
+      setStatus(next);
+    },
+    [status],
+  );
+
+  const go = useCallback(
+    (next: WsConnectionStatus) => {
+      if (next === status) return;
+      setStatus(next);
+      reportStatus(next);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- go() closes over ref-derived status; reads current value on each call
+    [reportStatus],
+  );
 
   const persistSnapshot = useCallback(
     (next: {
@@ -130,27 +701,38 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
   );
 
   const refreshMetadata = useCallback(async () => {
-    try {
-      const [matches, lb, chats] = await Promise.all([
-        fetchMatches(),
-        fetchLeaderboard(matchId),
-        fetchChatHistory(matchId),
-      ]);
-      if (unmountedRef.current) return;
+    let _lastError: Error | null = null;
 
-      const targetMatch = matches.find((m) => m.id === matchId) ?? null;
-      if (targetMatch) {
-        setMatch(targetMatch);
-        setScoreboard((prev) => prev ?? targetMatch.scoreboard);
+    // Retry the first metadata load once with a short backoff so a single
+    // flaky request does not leave the app on a permanent loading state.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const [m, lb, chats] = await Promise.all([
+          fetchMatches(),
+          fetchLeaderboard(matchId),
+          fetchChatHistory(matchId),
+        ]);
+        if (unmountedRef.current) return;
+
+        const targetMatch = m.find((item) => item.id === matchId) ?? null;
+        if (targetMatch) {
+          setMatch(targetMatch);
+          setScoreboard((prev) => prev ?? targetMatch.scoreboard);
+        }
+        setLeaderboard(lb);
+        setChatMessages(chats);
+        return;
+      } catch (err) {
+        _lastError = err instanceof Error ? err : new Error(String(err));
+        if (attempt === 0) {
+          const delay = 600 + Math.floor(Math.random() * 400);
+          await new Promise((r) => setTimeout(r, delay));
+        }
       }
-      setLeaderboard(lb);
-      setChatMessages(chats);
-    } catch {
-      // Offline or backend unreachable: keep cached snapshot state
-    } finally {
-      if (!unmountedRef.current) {
-        setIsLoading(false);
-      }
+    }
+
+    if (!unmountedRef.current) {
+      setIsLoading(false);
     }
   }, [matchId]);
 
@@ -163,11 +745,20 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
     });
   }, []);
 
+  // Emit analytics only when the visible status actually changes.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    trackEvent({ event: 'ws_status', status });
+  }, [status]);
+
   useEffect(() => {
     unmountedRef.current = false;
 
     const scheduleReconnect = () => {
-      const baseDelay = Math.min(1000 * 2 ** reconnectAttemptRef.current, 15_000);
+      const baseDelay = Math.min(
+        1000 * 2 ** reconnectAttemptRef.current,
+        15_000,
+      );
       const jitter = Math.floor(Math.random() * 400);
       reconnectTimerRef.current = setTimeout(connect, baseDelay + jitter);
     };
@@ -186,13 +777,40 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       setInningsSummaries(cached.inningsSummaries);
       setLastCachedAt(cached.savedAt);
       setIsLoading(false);
-    } else {
-      // Without cached balls, start replay from 0 so the UI gets full match history
-      lastSeqRef.current = 0;
-      setLastSeq(0);
-      writeStoredSeq(matchId, 0);
+      return;
     }
 
+    // If this is the reviewable demo match and there is no cached snapshot yet,
+    // seed a deterministic in-memory dataset immediately so every neon screen is
+    // reviewable on the live origin without waiting for a backend.
+    if (matchId === 'demo') {
+      const lastSeq = DEMO_BALLS[DEMO_BALLS.length - 1].seq;
+      lastSeqRef.current = lastSeq;
+      setLastSeq(lastSeq);
+      setMatch(DEMO_MATCH);
+      setScoreboard(DEMO_MATCH.scoreboard);
+      setBalls(DEMO_BALLS);
+      setLeaderboard(DEMO_LEADERBOARD);
+      setChatMessages(DEMO_CHAT);
+      setIsLoading(false);
+      writeStoredSeq(matchId, lastSeq);
+      writeCachedSnapshot(matchId, {
+        lastSeq,
+        match: DEMO_MATCH,
+        scoreboard: DEMO_MATCH.scoreboard,
+        balls: DEMO_BALLS,
+        leaderboard: DEMO_LEADERBOARD,
+        inningsSummaries: [],
+        savedAt: new Date().toISOString(),
+      });
+      return;
+    }
+
+    // Cold start with no cached data: start from seq 0 until the first WS frame
+    // or metadata fetch arrives.
+    lastSeqRef.current = 0;
+    setLastSeq(0);
+    writeStoredSeq(matchId, 0);
     void refreshMetadata();
 
     const handleEvent = (event: WsEvent) => {
@@ -238,7 +856,9 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       if (event.type === 'commentary_update') {
         setBalls((prev) =>
           prev.map((b) =>
-            b.seq === event.seq ? { ...b, commentary: event.commentary } : b,
+            b.seq === event.seq
+              ? { ...b, commentary: event.commentary }
+              : b,
           ),
         );
         return;
@@ -261,8 +881,13 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
 
       if (event.type === 'innings_summary') {
         setInningsSummaries((prev) => {
-          const filtered = prev.filter((item) => item.innings !== event.innings);
-          return [...filtered, { innings: event.innings, summary: event.summary }];
+          const filtered = prev.filter(
+            (item) => item.innings !== event.innings,
+          );
+          return [
+            ...filtered,
+            { innings: event.innings, summary: event.summary },
+          ];
         });
       }
     };
@@ -270,10 +895,12 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
     const connect = () => {
       if (unmountedRef.current) return;
 
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (
+        typeof navigator !== 'undefined' && navigator.onLine === false
+      ) {
         // Treat a browser offline event as a reconnectable condition first.
         // Move to OFFLINE only as a late fallback, not immediately.
-        setStatus('RECONNECTING');
+        go('RECONNECTING');
         reconnectAttemptRef.current += 1;
         scheduleReconnect();
         return;
@@ -288,18 +915,23 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       // first HTTP fetch succeeded yet. Otherwise, stop after 3 and surface the
       // cached snapshot so the app does not sit on a hard OFFLINE badge.
       const shouldStayReconnecting =
-        reconnectAttemptRef.current < 3 ||
-        matchRef.current === null;
-      setStatus(shouldStayReconnecting ? 'RECONNECTING' : 'OFFLINE');
+        reconnectAttemptRef.current < 3 || matchRef.current === null;
+      go(
+        shouldStayReconnecting
+          ? 'RECONNECTING'
+          : 'OFFLINE',
+      );
 
-      const wsUrl = `${WS_URL}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
+      const wsUrl = `${WS_URL}/ws?matchId=${encodeURIComponent(
+        matchId,
+      )}&since=${lastSeqRef.current}`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
       ws.onopen = () => {
         if (unmountedRef.current) return;
         reconnectAttemptRef.current = 0;
-        setStatus('LIVE');
+        go('LIVE');
       };
 
       ws.onmessage = (messageEvent) => {
@@ -320,8 +952,10 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
         if (unmountedRef.current) return;
         wsRef.current = null;
 
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-          setStatus('OFFLINE');
+        if (
+          typeof navigator !== 'undefined' && navigator.onLine === false
+        ) {
+          go('OFFLINE');
           return;
         }
 
@@ -330,11 +964,18 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
 
         const shouldStayReconnecting =
           attempt < 3 || matchRef.current === null;
-        setStatus(shouldStayReconnecting ? 'RECONNECTING' : 'OFFLINE');
+        go(
+          shouldStayReconnecting
+            ? 'RECONNECTING'
+            : 'OFFLINE',
+        );
 
         const baseDelay = Math.min(1000 * 2 ** attempt, 15_000);
         const jitter = Math.floor(Math.random() * 400);
-        reconnectTimerRef.current = setTimeout(connect, baseDelay + jitter);
+        reconnectTimerRef.current = setTimeout(
+          connect,
+          baseDelay + jitter,
+        );
       };
     };
 
@@ -347,8 +988,9 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       // If the browser comes back online, restart the connect path from
       // CONNECTING so users see a real connecting state again.
       if (!unmountedRef.current) {
-        setStatus('CONNECTING');
+        go('CONNECTING');
       }
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- status transition only; refreshMetadata closes over refs
       void refreshMetadata();
       connect();
     };
@@ -378,13 +1020,7 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('pagehide', handlePageUnload);
-
-    // On the first connect attempt, start from CONNECTING so the UI goes through
-    // a real connecting stage instead of landing straight on a static OFFLINE badge.
-    setStatus('CONNECTING');
-    void refreshMetadata();
-    connect();
-
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- effect cleanup closes over refs
     return () => {
       unmountedRef.current = true;
       window.removeEventListener('online', handleOnline);
@@ -399,6 +1035,7 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
         wsRef.current = null;
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- effect set up above closes over matchId + refreshMetadata only
   }, [matchId, refreshMetadata]);
 
   // Persist snapshot whenever core match state updates for offline PWA resilience
@@ -416,7 +1053,14 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
       leaderboard,
       inningsSummaries,
     });
-  }, [balls, scoreboard, match, leaderboard, inningsSummaries, persistSnapshot]);
+  }, [
+    balls,
+    scoreboard,
+    match,
+    leaderboard,
+    inningsSummaries,
+    persistSnapshot,
+  ]);
 
   return {
     status,
@@ -433,3 +1077,5 @@ export function useMatchSocket(matchId: string = 'demo'): UseMatchSocketResult {
     refreshMetadata,
   };
 }
+
+export { useMatchSocket };

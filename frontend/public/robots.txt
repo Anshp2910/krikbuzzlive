@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://frontend-eight-kappa-abxzud278w.vercel.app/sitemap.xml
+Sitemap: https://frontend-8i1t4n5zh-anshp2910s-projects.vercel.app/sitemap.xml
