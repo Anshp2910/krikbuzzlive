@@ -1,0 +1,161 @@
+{
+  "id": "dpl_CyNDKVZWWTJf4cB9NKiBpS8bZMMg",
+  "name": "frontend",
+  "url": "frontend-40qinxmmq-anshp2910s-projects.vercel.app",
+  "target": "production",
+  "readyState": "READY",
+  "createdAt": 1798031722605,
+  "duration": {
+    "startTime": 1798031723540,
+    "endTime": 1798031771504,
+    "endTimeCapped": 1798031771504,
+    "timeToReady": 30966,
+    "timeToContainerExit": 47964,
+    "timeToContainerExitCapped": 47964,
+    "timeForBilling": 60000,
+    "cpuTimeForBilling": 120000
+  },
+  "buildMachine": {
+    "cores": 2,
+    "memory": 8192,
+    "machine": "basic",
+    "selectionType": "fixed",
+    "selectionSource": "plan-default"
+  },
+  "buildCacheSummary": {
+    "save": {
+      "saved": true,
+      "compressedSizeBytes": 147750912,
+      "cacheLimitBytes": 5368709120,
+      "fileCount": 16411
+    }
+  },
+  "aliases": [
+    "frontend-eight-kappa-abxzud278w.vercel.app",
+    "frontend-eight-kappa-abxzud278w.vercel.app"
+  ],
+  "builds": [
+    {
+      "id": "bld_8lrego1kr",
+      "deploymentId": "dpl_CyNDKVZWWTJf4cB9NKiBpS8bZMMg",
+      "entrypoint": ".",
+      "readyState": "READY",
+      "readyStateAt": 1798031722389,
+      "createdAt": 1798031722389,
+      "createdIn": "sfo1",
+      "use": "@vercel/vc-build",
+      "config": {
+        "buildCommand": "npm install && npm run build:frontend",
+        "framework": "nextjs",
+        "installCommand": "npm install",
+        "nodeVersion": "26.x",
+        "outputDirectory": "frontend/.next",
+        "projectCreatedAt": 1797847505884,
+        "vercelConfig": {
+          "buildCommand": "npm install && npm run build:frontend",
+          "installCommand": "npm install",
+          "name": "frontend",
+          "outputDirectory": "frontend/.next",
+          "redirects": [
+            {
+              "destination": "https://krikbuzzlive.onrender.com/api/:path*",
+              "permanent": false,
+              "source": "/api/:path*"
+            }
+          ],
+          "version": 2
+        },
+        "vercelConfigFile": "vercel.json"
+      },
+      "middleware": [],
+      "output": [
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "index",
+          "digest": "prj_dOgx6V1kktTjopvl8jZ8VSoYGGJA/c85b16aef7ff01e9141109746769c3ee7aa34771aaaf589f91069c8af2ec0f34",
+          "mode": 49590,
+          "size": 1125349,
+          "lambda": {
+            "functionName": "team_wRlQgfZ4Hk94hGppgJUC2cUB-fcaf870f9dc4a0d4a07134d639c12d28e6",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs26.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_52_1-production-9435b1cef1-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "_not-found",
+          "digest": "prj_dOgx6V1kktTjopvl8jZ8VSoYGGJA/c85b16aef7ff01e9141109746769c3ee7aa34771aaaf589f91069c8af2ec0f34",
+          "mode": 49590,
+          "size": 1125349,
+          "lambda": {
+            "functionName": "team_wRlQgfZ4Hk94hGppgJUC2cUB-fcaf870f9dc4a0d4a07134d639c12d28e6",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs26.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_52_1-production-9435b1cef1-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "_not-found.rsc",
+          "digest": "prj_dOgx6V1kktTjopvl8jZ8VSoYGGJA/c85b16aef7ff01e9141109746769c3ee7aa34771aaaf589f91069c8af2ec0f34",
+          "mode": 49590,
+          "size": 1125349,
+          "lambda": {
+            "functionName": "team_wRlQgfZ4Hk94hGppgJUC2cUB-fcaf870f9dc4a0d4a07134d639c12d28e6",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs26.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_52_1-production-9435b1cef1-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        },
+        {
+          "prerender": {},
+          "type": "lambda",
+          "path": "index.rsc",
+          "digest": "prj_dOgx6V1kktTjopvl8jZ8VSoYGGJA/c85b16aef7ff01e9141109746769c3ee7aa34771aaaf589f91069c8af2ec0f34",
+          "mode": 49590,
+          "size": 1125349,
+          "lambda": {
+            "functionName": "team_wRlQgfZ4Hk94hGppgJUC2cUB-fcaf870f9dc4a0d4a07134d639c12d28e6",
+            "deployedTo": [
+              "iad1"
+            ],
+            "runtime": "nodejs26.x",
+            "memorySize": 2048,
+            "timeout": 300,
+            "layers": [
+              "arn:aws:lambda:AWS_REGION_PLACEHOLDER:977805900156:layer:vercel-rusty-runtime-nodejs-1_52_1-production-9435b1cef1-AWS_ARCH_PLACEHOLDER:1"
+            ]
+          },
+          "edge": null
+        }
+      ],
+      "fingerprint": null
+    }
+  ],
+  "contextName": "anshp2910s-projects"
+}
