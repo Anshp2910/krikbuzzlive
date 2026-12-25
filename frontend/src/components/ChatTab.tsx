@@ -96,10 +96,10 @@ export function ChatTab({
 
   return (
         <div
-      className="broadcast-card rounded-xl overflow-hidden">
+      className="broadcast-card rounded-xl overflow-hidden shadow-[0_0_18px_rgba(16,185,129,0.12)]">
       {/* Message List */}
       <div
-        className="h-[380px] media-card user relative flex flex-col p-4"
+        className="h-[380px] media-card user relative flex flex-col p-4 shadow-[0_0_12px_rgba(16,185,129,0.08)]"
         aria-label="Live fan chat messages"
       >
         {messages.length === 0 ? (
@@ -125,8 +125,8 @@ export function ChatTab({
                 className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`rounded-xl px-3.5 py-2 text-sm shadow-sm ${isMine
-                      ? 'max-w-[82%] rounded-br-sm border border-accent/30 bg-accent/15 text-accent'
+                  className={`rounded-xl px-3.5 py-2 text-sm shadow-[0_0_6px_rgba(0,0,0,0.3)] ${isMine
+                      ? 'max-w-[82%] rounded-br-sm border border-accent/40 bg-accent/10 text-accent shadow-[0_0_8px_#10b981]/20'
                       : 'max-w-[82%] rounded-bl-sm border border-line bg-bg-deep/90 text-text-primary'}
                   `}
                 >
@@ -158,9 +158,9 @@ export function ChatTab({
       {toast && (
         <div
           role="alert"
-          className={`mx-4 mb-2 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs shadow-lg ${toast.kind === 'rate_limit'
-              ? 'border-amber/40 bg-amber/20 text-amber'
-              : 'border-rose/40 bg-rose/20 text-rose'
+          className={`mx-4 mb-2 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs shadow-[0_0_12px_rgba(0,0,0,0.4)] ${toast.kind === 'rate_limit'
+              ? 'border-amber/50 bg-amber/15 text-amber shadow-[0_0_10px_#f59e0b]/30'
+              : 'border-rose/50 bg-rose/15 text-rose shadow-[0_0_10px_#f43f5e]/30'
           }`}
         >
           {toast.kind === 'rate_limit' ? (
@@ -194,13 +194,13 @@ export function ChatTab({
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Say something about the over..."
-              className="min-w-0 flex-1 rounded-xl border border-line/90 bg-bg-deep px-3.5 py-2.5 text-sm text-text-primary placeholder-text-dim shadow-sm focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="min-w-0 flex-1 rounded-xl border border-line/90 bg-bg-deep px-3.5 py-2.5 text-sm text-text-primary placeholder-text-dim shadow-sm shadow-[0_0_6px_rgba(0,0,0,0.3)] focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
             <button
               type="submit"
               disabled={sending || text.trim().length === 0}
               aria-label="Send chat message"
-              className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-bg-deep transition hover:bg-accent-light disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-accent/20"
+              className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-bg-deep transition hover:bg-accent-light hover:shadow-lg hover:shadow-accent/30 disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-accent/20 animate-neon-pulse"
             >
               {sending ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

@@ -130,7 +130,7 @@ export function MatchCentre() {
         />
 
         {/* Sharp divider beneath the scoreboard */}
-        <div className="mx-auto max-w-3xl h-px bg-gradient-to-r from-transparent via-slate-800/90 to-transparent my-2" />
+        <div className="mx-auto max-w-3xl h-px bg-gradient-to-r from-transparent via-slate-800/90 via-accent/10 to-transparent my-2 shadow-[0_0_6px_#10b981]/20" />
 
         <main className="mx-auto max-w-3xl pb-12 pt-4 text-sm">
           {/* Perfect 4-column tab strip */}
@@ -138,7 +138,7 @@ export function MatchCentre() {
             <div
               role="tablist"
               aria-label="Match centre views"
-              className="broadcast-card grid grid-cols-4 gap-1.5 p-1.5"
+              className="broadcast-card grid grid-cols-4 gap-1.5 p-1.5 shadow-[0_0_20px_rgba(16,185,129,0.10)]"
             >
               {TABS.map((tab, index) => {
                 const Icon = tab.icon;

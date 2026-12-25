@@ -17,7 +17,7 @@ export function FeedTab({ balls, isLoading }: FeedTabProps) {
         {[1, 2, 3].map((n) => (
           <div
             key={n}
-            className="rounded-xl border border-line/90 bg-bg-surface/70 p-4 shadow-sm"
+            className="rounded-xl border border-line/90 bg-bg-surface/70 p-4 shadow-sm shadow-[0_0_8px_rgba(0,0,0,0.3)]"
             style={{ animation: 'none' }}
           >
             <div className="flex items-center justify-between">
@@ -35,7 +35,7 @@ export function FeedTab({ balls, isLoading }: FeedTabProps) {
 
   if (balls.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-line/90 bg-bg-deep/40 px-6 py-12 text-center">
+      <div className="rounded-xl border border-dashed border-line/90 bg-bg-deep/40 px-6 py-12 text-center shadow-[0_0_10px_rgba(0,0,0,0.4)]">
         <Activity className="mx-auto h-8 w-8 text-text-dim" aria-hidden="true" />
         <p className="mt-3 text-sm font-semibold text-text-primary">
           Waiting for the first delivery
@@ -66,19 +66,19 @@ export function FeedTab({ balls, isLoading }: FeedTabProps) {
         return (
           <article
             key={ball.seq}
-            className={`media-card relative h-full p-4 transition-all duration-200 hover:border-line/80 hover:shadow-md hover:shadow-black/20 ${ball.isWicket
-                ? 'border-rose/40 bg-rose/10 shadow-sm shadow-rose/20'
+            className={`media-card relative h-full p-4 transition-all duration-200 hover:border-line/70 hover:shadow-lg hover:shadow-black/25 ${ball.isWicket
+                ? 'border-rose/50 bg-rose/10 shadow-sm shadow-rose/30'
                 : ball.runs === 6
-                  ? 'border-accent/40 bg-accent/10 shadow-sm shadow-accent/20'
+                  ? 'border-accent/50 bg-accent/10 shadow-sm shadow-accent/30'
                   : ball.runs === 4 || ball.extraType
-                    ? 'border-sky/40 bg-sky/10 shadow-sm shadow-sky/20'
+                    ? 'border-sky/50 bg-sky/10 shadow-sm shadow-sky/30'
                     : 'border-line/90 bg-bg-card'}
             `}
             style={idx === 0 || ball.isWicket || ball.runs === 6 || ball.runs === 4 ? undefined : { animation: 'feed-enter 0.28s ease-out' }}
           >
             {/* 3px outcome left accent bar */}
             <div
-              className={`absolute left-0 top-4 bottom-4 w-[3px] rounded-full ${outcomeAccent} shadow-sm`}
+              className={`absolute left-0 top-4 bottom-4 w-[3px] rounded-full ${outcomeAccent} shadow-[0_0_8px CurrentColor]/40`}
               aria-hidden="true"
             />
 

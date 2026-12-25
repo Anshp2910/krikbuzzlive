@@ -149,8 +149,8 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
   };
 
   return (
-    <div className="broadcast-card rounded-xl overflow-hidden">
-      <div className="media-card assistant relative border-b border-line/95 px-4 py-3.5">
+    <div className="broadcast-card rounded-xl overflow-hidden shadow-[0_0_18px_rgba(16,185,129,0.12)]">
+      <div className="media-card assistant relative border-b border-line/95 px-4 py-3.5 shadow-[0_0_10px_rgba(0,0,0,0.3)]">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-accent-light" aria-hidden="true" />
           <h2 className="text-sm font-bold text-text-primary">Ask the Match (AI)</h2>
@@ -190,8 +190,8 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
               className={`flex ${item.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[85%] rounded-xl px-4 py-3 text-xs leading-relaxed sm:text-sm shadow-sm ${item.role === 'user'
-                  ? 'rounded-br-sm border border-accent/30 bg-accent/15 text-accent'
+                className={`max-w-[85%] rounded-xl px-4 py-3 text-xs leading-relaxed sm:text-sm shadow-[0_0_6px_rgba(0,0,0,0.3)] ${item.role === 'user'
+                  ? 'rounded-br-sm border border-accent/40 bg-accent/10 text-accent shadow-[0_0_8px_#10b981]/20'
                   : 'rounded-bl-sm border border-line/95 bg-bg-deep text-text-primary'}
                 `}
               >
@@ -258,8 +258,8 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           aria-label={listening ? 'Stop voice input' : 'Start voice input'}
           aria-pressed={listening}
           className={`ml-2 btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 shadow-sm ${listening
-              ? 'border-rose/60 bg-rose/20 text-rose animate-pulse'
-              : 'border-line/90 bg-bg-deep text-text-dim hover:border-accent/50 hover:text-accent-light'}
+              ? 'border-rose/70 bg-rose/15 text-rose animate-glitch shadow-[0_0_10px_#f43f5e]/30'
+              : 'border-line/90 bg-bg-deep text-text-dim hover:border-accent/60 hover:text-accent-light hover:shadow-md hover:shadow-accent/15'}
           `}
         >
           {listening ? (
@@ -273,7 +273,7 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
           type="submit"
           disabled={loading || question.trim().length === 0}
           aria-label="Submit question"
-          className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-bg-deep transition hover:bg-accent-light disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-accent/20"
+          className="btn-premium inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-bg-deep transition hover:bg-accent-light hover:shadow-lg hover:shadow-accent/30 disabled:cursor-not-allowed disabled:opacity-50 shadow-md shadow-accent/20 animate-neon-pulse"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
         </button>

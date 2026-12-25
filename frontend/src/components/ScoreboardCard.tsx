@@ -32,53 +32,53 @@ export function formatBallPill(ball: Ball): { label: string; className: string }
     return {
       label: 'W',
       className:
-        'bg-rose text-text-primary font-bold shadow-sm shadow-rose/40 ring-1 ring-rose/30',
+        'inline-flex items-center justify-center rounded-full bg-rose shadow-[0_0_10px_#f43f5e]/50 ring-1 ring-rose/40 text-[11px] font-black tabular-nums-strict',
     };
   }
   if (ball.extraType === 'WIDE') {
     return {
       label: 'WD',
       className:
-        'border-sky/70 bg-transparent text-sky-light font-semibold',
+        'inline-flex items-center gap-0.5 rounded-full border border-sky/60 bg-sky/10 text-sky-light text-[11px] font-semibold tabular-nums-strict shadow-[0_0_6px_#0ea5e9]/20',
     };
   }
   if (ball.extraType === 'NO_BALL') {
     return {
       label: 'NB',
       className:
-        'border-sky/70 bg-transparent text-sky-light font-semibold',
+        'inline-flex items-center gap-0.5 rounded-full border border-sky/60 bg-sky/10 text-sky-light text-[11px] font-semibold tabular-nums-strict shadow-[0_0_6px_#0ea5e9]/20',
     };
   }
   if (ball.runs === 6) {
     return {
       label: '6',
       className:
-        'bg-accent text-bg-deep font-bold shadow-sm shadow-accent/40 ring-1 ring-accent/30',
+        'inline-flex items-center justify-center rounded-full bg-accent text-bg-deep text-[11px] font-black tabular-nums-strict shadow-[0_0_10px_#10b981]/50 ring-1 ring-accent/40 animate-neon-pulse',
     };
   }
   if (ball.runs === 4) {
     return {
       label: '4',
       className:
-        'bg-sky/20 border-sky text-sky-light font-semibold',
+        'inline-flex items-center justify-center rounded-full border border-sky/60 bg-sky/15 text-sky-light text-[11px] font-semibold tabular-nums-strict shadow-[0_0_6px_#0ea5e9]/20',
     };
   }
   if (ball.runs === 0 && ball.extras === 0) {
     return {
       label: '\u2022',
-      className: 'bg-line text-text-dim',
+      className: 'inline-flex items-center justify-center rounded-full bg-line text-text-dim text-[11px] tabular-nums-strict',
     };
   }
   const total = ball.runs + ball.extras;
   if (total >= 1 && total <= 3) {
     return {
       label: String(total),
-      className: 'bg-bg-card border-line text-text-primary',
+      className: 'inline-flex items-center justify-center rounded-full border border-line/60 bg-bg-card text-text-primary text-[11px] tabular-nums-strict shadow-[0_0_4px_rgba(0,0,0,0.3)]',
     };
   }
   return {
     label: String(total),
-    className: 'bg-bg-card border-line text-text-primary',
+    className: 'inline-flex items-center justify-center rounded-full border border-line/60 bg-bg-card text-text-primary text-[11px] tabular-nums-strict shadow-[0_0_4px_rgba(0,0,0,0.3)]',
   };
 }
 
@@ -274,11 +274,11 @@ export function ScoreboardCard({
               <span className="text-xs tabular-nums-strict text-text-dim">
                 ({activeStats?.overs ?? '0.0'} ov)
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-text-dim">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-text-dim tracking-wider">
                 ·
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums-strict text-accent-light">
-                <span className="h-2 w-2 rounded-full bg-accent-light opacity-70" />
+                <span className="h-2 w-2 rounded-full bg-accent-light opacity-80 animate-neon-pulse shadow-[0_0_8px_#34d399]/50" />
                 LIVE
               </span>
               <span className="ml-auto flex items-center gap-1.5">
@@ -435,7 +435,7 @@ export function ScoreboardCard({
         {/* AI Highlights slim collapsible ticker, directly beneath the scoreboard */}
         {latestSummary && (
           <div
-            className="mx-auto max-w-3xl mt-2 rounded-xl border border-accent/30 bg-accent/10 px-3 transition-all duration-200"
+            className="mx-auto max-w-3xl mt-2 rounded-xl border border-accent/40 bg-accent/8 px-3 transition-all duration-200 shadow-[0_0_16px_#10b981]/20"
             style={{ maxHeight: tickerExpanded ? '200px' : 'auto', minHeight: tickerExpanded ? 'auto' : '44px' }}
           >
             <button

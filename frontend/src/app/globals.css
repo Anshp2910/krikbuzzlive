@@ -3,41 +3,72 @@
 @tailwind utilities;
 
 :root {
-  /* Surfaces */
-  --bg-deep: #020617;
-  --bg-surface: #0f172a;
-  --bg-card: #0b1120;
-  --bg-elevated: #111c2e;
+  /* Cyberpunk Surfaces */
+  --bg-deep: #050508;
+  --bg-surface: #0a0a12;
+  --bg-card: #0d0d18;
+  --bg-elevated: #14142a;
+  --bg-neon: #1a1a2e;
 
-  /* Borders */
-  --line: #1e293b;
-  --line-strong: #334155;
+  /* Neon Borders */
+  --line: #1a1a3a;
+  --line-strong: #2a2a5a;
+  --line-glow: rgba(16, 185, 129, 0.3);
 
   /* Text */
-  --text-primary: #f1f5f9;
-  --text-dim: #94a3b8;
+  --text-primary: #e8e8f0;
+  --text-dim: #6a6a8a;
+  --text-neon: #34d399;
 
-  /* Strict Semantic Accents */
-  --accent: #10b981;       /* Primary actions, active tab, live status, SIX (6) */
+  /* Neon Accents */
+  --accent: #10b981;       /* Emerald neon */
   --accent-light: #34d399;
-  --accent-soft: rgba(16, 185, 129, 0.15);
+  --accent-glow: rgba(16, 185, 129, 0.6);
+  --accent-soft: rgba(16, 185, 129, 0.12);
 
-  --amber: #f59e0b;        /* Lock countdown, reconnecting status, rate-limit warnings */
-  --amber-soft: rgba(245, 158, 11, 0.15);
+  --amber: #f59e0b;        /* Amber neon */
+  --amber-light: #fbbf24;
+  --amber-glow: rgba(245, 158, 11, 0.5);
+  --amber-soft: rgba(245, 158, 11, 0.12);
 
-  --rose: #f43f5e;         /* WICKET (W), offline status, errors */
-  --rose-soft: rgba(244, 63, 94, 0.15);
+  --rose: #f43f5e;         /* Rose neon */
+  --rose-light: #fb7185;
+  --rose-glow: rgba(244, 63, 94, 0.5);
+  --rose-soft: rgba(244, 63, 94, 0.12);
 
-  --sky: #0ea5e9;          /* FOUR (4), outlined for Extras (Wd/Nb/Lb/B) */
-  --sky-soft: rgba(14, 165, 233, 0.15);
+  --sky: #0ea5e9;          /* Sky neon */
+  --sky-light: #38bdf8;
+  --sky-glow: rgba(14, 165, 233, 0.5);
+  --sky-soft: rgba(14, 165, 233, 0.12);
+
+  /* Grid / Tech */
+  --grid-color: rgba(16, 185, 129, 0.04);
 }
 
 html, body {
-  background: radial-gradient(circle at 50% 0%, #0f172a 0%, #020617 55%);
+  background:
+    radial-gradient(ellipse at 50% 0%, #0a0a18 0%, #050508 70%),
+    linear-gradient(180deg, rgba(16, 185, 129, 0.03) 0%, transparent 50%);
+  background-size: 100% 100%, 100% 100%;
+  background-attachment: fixed, fixed;
   color: var(--text-primary);
   min-height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Cyberpunk grid overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 50px 50px;
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: -1;
 }
 
 /* Tabular numerals for scores, overs, CRR, target, timers, ranks */
@@ -46,38 +77,69 @@ html, body {
   font-feature-settings: "tnum";
 }
 
-/* Broadcast Frame Card */
+/* Broadcast Frame Card - Cyberpunk */
 .broadcast-card {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(17, 28, 46, 0.94) 0%, rgba(11, 17, 32, 0.98) 100%);
-  border: 1px solid var(--line);
+  background:
+    linear-gradient(180deg, rgba(20, 20, 42, 0.96) 0%, rgba(13, 13, 24, 0.98) 100%);
+  border: 1px solid var(--line-strong);
   border-radius: 1rem;
-  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow:
+    0 20px 50px -24px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 30px rgba(16, 185, 129, 0.08);
+}
+
+/* Neon edge glow */
+.broadcast-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, transparent 50%, rgba(16, 185, 129, 0.1) 100%);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .broadcast-card::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.07) 50%, transparent 100%);
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.06) 50%, transparent 100%),
+    linear-gradient(180deg, rgba(16, 185, 129, 0.02) 0%, transparent 30%, rgba(244, 63, 94, 0.02) 100%);
   transform: translateX(-100%);
-  animation: scanline-sweep 7s linear infinite;
+  animation: scanline-sweep 6s linear infinite;
   pointer-events: none;
 }
 
-/* Media Card (Feed, Chat, AI) */
+/* Media Card - Cyberpunk neon */
 .media-card {
   background: var(--bg-card);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: 1rem;
-  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.65);
+  box-shadow:
+    0 10px 30px -18px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
-/* Global focus ring */
+.media-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* Global focus ring - Neon glow */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
 }
 
 /* Keyframes */
@@ -87,15 +149,17 @@ html, body {
 }
 
 @keyframes score-pop {
-  0% { text-shadow: 0 0 0 rgba(16, 185, 129, 0); transform: scale(1); }
-  35% { text-shadow: 0 0 24px rgba(16, 185, 129, 0.55); transform: scale(1.03); }
-  100% { text-shadow: 0 0 8px rgba(16, 185, 129, 0.18); transform: scale(1); }
+  0% { text-shadow: 0 0 0 rgba(16, 185, 129, 0), 0 0 0 rgba(52, 211, 153, 0); transform: scale(1); }
+  30% { text-shadow: 0 0 30px rgba(16, 185, 129, 0.7), 0 0 60px rgba(52, 211, 153, 0.4); transform: scale(1.04); }
+  60% { text-shadow: 0 0 20px rgba(16, 185, 129, 0.5), 0 0 40px rgba(52, 211, 153, 0.3); transform: scale(1.02); }
+  100% { text-shadow: 0 0 8px rgba(16, 185, 129, 0.2), 0 0 15px rgba(52, 211, 153, 0.1); transform: scale(1); }
 }
 
 @keyframes wicket-flash {
-  0% { text-shadow: 0 0 0 rgba(244, 63, 94, 0); }
-  30% { text-shadow: 0 0 28px rgba(244, 63, 94, 0.75); }
-  100% { text-shadow: 0 0 8px rgba(244, 63, 94, 0.2); }
+  0% { text-shadow: 0 0 0 rgba(244, 63, 94, 0), 0 0 0 rgba(251, 113, 133, 0); }
+  25% { text-shadow: 0 0 35px rgba(244, 63, 94, 0.8), 0 0 70px rgba(251, 113, 133, 0.5); }
+  50% { text-shadow: 0 0 25px rgba(244, 63, 94, 0.6), 0 0 50px rgba(251, 113, 133, 0.4); }
+  100% { text-shadow: 0 0 8px rgba(244, 63, 94, 0.2), 0 0 15px rgba(251, 113, 133, 0.1); }
 }
 
 @keyframes shimmer {
@@ -103,20 +167,37 @@ html, body {
   100% { background-position: 200% 0; }
 }
 
+@keyframes neon-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); }
+  50% { opacity: 0.85; box-shadow: 0 0 16px rgba(16, 185, 129, 0.6); }
+}
+
+@keyframes glitch {
+  0% { transform: translate(0); }
+  20% { transform: translate(-2px, 2px); }
+  40% { transform: translate(2px, -2px); }
+  60% { transform: translate(-1px, 1px); }
+  80% { transform: translate(1px, -1px); }
+  100% { transform: translate(0); }
+}
+
 @keyframes feed-enter {
   0% { opacity: 0; transform: translateY(8px); }
   100% { opacity: 1; transform: translateY(0); }
 }
 
-.animate-score-pop { animation: score-pop 1.2s ease-out; }
-.animate-wicket-flash { animation: wicket-flash 1.4s ease-out; }
-.animate-feed-enter { animation: feed-enter 0.28s ease-out; }
+.animate-score-pop { animation: score-pop 1.4s ease-out; }
+.animate-wicket-flash { animation: wicket-flash 1.6s ease-out; }
+.animate-feed-enter { animation: feed-enter 0.3s ease-out; }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
+  background: linear-gradient(90deg, #0d0d18 25%, #1a1a3a 50%, #0d0d18 75%);
   background-size: 200% 100%;
-  animation: shimmer 1.6s ease-in-out infinite;
+  animation: shimmer 1.4s ease-in-out infinite;
 }
+
+.animate-neon-pulse { animation: neon-pulse 2s ease-in-out infinite; }
+.animate-glitch { animation: glitch 0.3s ease-in-out; }
 
 /* Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {

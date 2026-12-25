@@ -131,7 +131,7 @@ export function PredictTab({
             </h2>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber/30 bg-amber/10 px-3 py-1.5 text-[11px] font-semibold text-amber tabular-nums-strict shadow-sm">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber/50 bg-amber/8 px-3 py-1.5 text-[11px] font-semibold text-amber tabular-nums-strict shadow-[0_0_10px_#f59e0b]/30 animate-neon-pulse">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             {isFinalOverAlreadyStarted
               ? 'All overs started'
@@ -150,7 +150,7 @@ export function PredictTab({
         </p>
 
         {selectedBucket ? (
-          <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-xs font-semibold text-accent-light shadow-sm">
+          <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-accent/50 bg-accent/8 px-4 py-3 text-xs font-semibold text-accent-light shadow-[0_0_12px_#10b981]/30">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-light" aria-hidden="true" />
             <span>
               You predicted <span className="rounded bg-accent/20 px-1.5 py-0.5 text-accent">{selectedBucket}</span>{' '}
@@ -171,12 +171,12 @@ export function PredictTab({
                   onClick={() => void handlePredict(bucket.value)}
                   className={`group relative flex flex-col items-center rounded-xl px-2 py-4 text-center transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 ${isLocked
                       ? 'opacity-50 cursor-not-allowed'
-                      : 'cursor-pointer hover:border-accent/80 hover:shadow-md hover:shadow-accent/10'
+                      : 'cursor-pointer hover:border-accent/80 hover:shadow-lg hover:shadow-accent/15'
                     } ${isSelected
-                      ? 'border-2 border-accent bg-accent/15 text-accent-light shadow-md shadow-accent/20 ring-1 ring-accent/30'
-                      : 'border border-line/80 bg-bg-deep/95 text-text-primary hover:border-accent/60'
+                      ? 'border-2 border-accent bg-accent/12 text-accent-light shadow-lg shadow-accent/30 ring-1 ring-accent/40'
+                      : 'border border-line/80 bg-bg-deep/95 text-text-primary hover:border-accent/60 hover:shadow-md hover:shadow-accent/10'
                     } ${isSelected && submittedByOver[targetKey] === bucket.value
-                      ? 'ring-2 ring-accent ring-offset-1 ring-offset-bg-deep'
+                      ? 'ring-2 ring-accent ring-offset-1 ring-offset-bg-deep animate-neon-pulse'
                       : ''
                     }`}
                 >
@@ -202,7 +202,7 @@ export function PredictTab({
           <button
             type="button"
             onClick={onRequireAuth}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-line/90 bg-bg-deep/95 py-2.5 text-xs font-semibold text-text-primary shadow-sm transition hover:border-accent/60 hover:text-accent-light"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-line/90 bg-bg-deep/95 py-2.5 text-xs font-semibold text-text-primary shadow-sm shadow-[0_0_8px_rgba(0,0,0,0.3)] transition hover:border-accent/70 hover:text-accent-light hover:shadow-md hover:shadow-accent/15"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             Sign in to lock in your prediction
