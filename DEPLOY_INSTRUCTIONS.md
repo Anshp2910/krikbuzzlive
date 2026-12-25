@@ -40,7 +40,7 @@ If you want Redis rate limiting or AI commentary:
 
 - `REDIS_URL`
 - `NVIDIA_API_KEY`
-- `CORS_ORIGIN`
+- `CORS_ORIGIN=https://frontend-eight-kappa-abxzud278w.vercel.app`
 - `SEED_DEMO_USERS=true`, `DEMO_FAN_PASSWORD`, `DEMO_ADMIN_PASSWORD`
 
 ### 6. Redeploy

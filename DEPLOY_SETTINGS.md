@@ -22,7 +22,7 @@ This file records the exact settings used to deploy the two tiers, so the server
   - `PORT=4000`
   - `DATABASE_URL=mongodb+srv://anshp5388_db_user:Ansh2910@anshotms.4tb2fji.mongodb.net/?retryWrites=true&w=majority&appName=anshotms`
   - `JWT_SECRET=<32+ character production secret>`
-  - `CORS_ORIGIN=<deployed frontend origin>`
+  - `CORS_ORIGIN=https://frontend-eight-kappa-abxzud278w.vercel.app`
   - `REDIS_URL=<redis connection string>` if Redis is available; otherwise leave it unset and the app falls back to in-memory rate limiting + local WebSocket dispatch
   - `NVIDIA_API_KEY=<nvidia api key>` if AI commentary is enabled
   - Optional demo seeding: `SEED_DEMO_USERS=true`, `DEMO_FAN_PASSWORD`, `DEMO_ADMIN_PASSWORD`
@@ -40,6 +40,11 @@ This file records the exact settings used to deploy the two tiers, so the server
 - Environment variables:
   - `NEXT_PUBLIC_BACKEND_URL=<backend-origin>`
   - any other frontend env vars required by `frontend/.env*` files
+- The deployed frontend origin for this project is currently the Vercel preview
+  domain `https://frontend-eight-kappa-abxzud278w.vercel.app`.
+- Do not use `https://frontend-anshp2910s-projects.vercel.app` until that alias
+  is fixed; it is currently redirecting all traffic to `vercel.com/sso-api` and
+  breaking same-origin fetches such as `/manifest.json`.
 - The frontend connects to the backend over WebSocket at the backend origin,
   so it must know the deployed backend URL at build/runtime via
   `NEXT_PUBLIC_BACKEND_URL`.
