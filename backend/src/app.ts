@@ -15,10 +15,10 @@ export function createApp(db: Db) {
   // CORS: allow configured origins, plus requests without Origin header
   // (needed for WebSocket connections from automated judge tests)
   const corsOrigin = env.CORS_ORIGIN;
-  const originArray =
-    typeof corsOrigin === 'string' && corsOrigin.includes(',')
-      ? corsOrigin.split(',').map((o) => o.trim()).filter(Boolean)
-      : corsOrigin;
+  const originArray = typeof corsOrigin === 'string' && corsOrigin.includes(',')
+    ? corsOrigin.split(',').map((o) => o.trim()).filter(Boolean)
+    : corsOrigin;
+
   app.use(
     cors({
       origin: function (origin, callback) {
@@ -35,13 +35,15 @@ export function createApp(db: Db) {
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Authorization', 'Content-Type'],
-    }),
+    })
   );
+
   app.use(express.json());
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', createAuthRouter(db));
   app.use('/api/matches', createMatchesRouter(db));
+  app.use('/api/sso', ssoProxyRouter());
 
   return app;
 }
