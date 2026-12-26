@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Bot, Loader2, Mic, MicOff, Send, Sparkles } from 'lucide-react';
+import { trackEvent, type Tab } from '@/lib/analytics';
 import { ApiError, askMatch } from '@/lib/api';
 
 interface AskAiTabProps {
@@ -83,9 +84,20 @@ export function AskAiTab({ matchId }: AskAiTabProps) {
     try {
       const payload = await askMatch(matchId, trimmed);
       answer = payload?.answer ?? '';
+      trackEvent({
+        event: 'ai_asked',
+        tab: 'ask' as Tab,
+        questionLen: trimmed.length,
+      });
     } catch (err) {
       if (err instanceof ApiError) {
-        answer = err.message;
+        if (err.status === 504) {
+          answer = 'The AI service did not reply in time. Try your question again.';
+        } else if (err.status >= 500) {
+          answer = 'The AI service is unavailable right now. Please try again in a moment.';
+        } else {
+          answer = err.message;
+        }
       } else {
         answer = 'Unable to reach Krikbuzz AI right now.';
       }

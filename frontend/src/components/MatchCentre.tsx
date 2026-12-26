@@ -154,10 +154,10 @@ export function MatchCentre() {
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => setActiveTab(tab.id)}
                     onKeyDown={(e) => handleTabKeyDown(e, index)}
-                    className={`group flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isSelected
+                    className={`group flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent min-h-[44px] min-w-[60px] ${isSelected
                       ? 'bg-accent text-bg-deep shadow-md shadow-accent/25 ring-1 ring-accent/30'
-                      : 'text-text-dim hover:bg-line/60 hover:text-text-primary'}
-                    `}
+                      : 'text-text-dim hover:bg-line/60 hover:text-text-primary hover:shadow-md hover:shadow-accent/10'
+                    }`}
                   >
                     <Icon
                       className={`h-4 w-4 shrink-0 transition-colors duration-200 ${

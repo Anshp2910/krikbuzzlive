@@ -2,19 +2,15 @@ import type { Metadata, Viewport } from 'next';
 import { PwaRegistrar } from '@/components/PwaRegistrar';
 import './globals.css';
 
-// Site origin for OG/Twitter metadata. Set NEXT_PUBLIC_SITE_URL on Vercel if
-// the domain changes; the default is the current production deployment.
-const DEPLOY_ORIGIN = 'https://frontend-8i1t4n5zh-anshp2910s-projects.vercel.app';
+const DEPLOY_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://frontend-8i1t4n5zh-anshp2910s-projects.vercel.app';
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? DEPLOY_ORIGIN
-).replace(/\/+$/, '');
+const SITE_URL = DEPLOY_ORIGIN.replace(/\/+$/, '');
 const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 
 export const metadata: Metadata = {
-  title: 'Krikbuzz | Real-Time Cricket Match Centre',
+  title: 'Krikbuzz | Live Cricket Scoreboard & Predictions',
   description:
-    'Live ball-by-ball cricket scoreboard, over predictions, fan chat, and grounded AI match insights.',
+    'Live ball-by-ball cricket scoreboard, over predictions, fan chat, and grounded AI match insights. Join millions of fans predicting overs in real-time.',
   openGraph: {
     title: 'Krikbuzz | Live Cricket Scoreboard & Predictions',
     description:
@@ -34,7 +30,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Krikbuzz | Live Cricket Scoreboard & Predictions',
     description:
-      'Live ball-by-ball cricket scoreboard, over predictions, fan chat, and grounded AI match insights.',
+      'Live ball-by-ball cricket scoreboard, over predictions, fan chat, and grounded AI insights.',
     images: [OG_IMAGE_URL],
   },
   icons: [

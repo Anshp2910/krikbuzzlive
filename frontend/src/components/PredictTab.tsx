@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Award, CheckCircle2, Clock, Lock, Trophy } from 'lucide-react';
 import { ApiError, submitPrediction } from '@/lib/api';
+import { trackEvent, type Tab } from '@/lib/analytics';
 import {
   AuthState,
   Ball,
@@ -96,6 +97,13 @@ export function PredictTab({
         bucket,
       });
       setSubmittedByOver((prev) => ({ ...prev, [targetKey]: bucket }));
+      trackEvent({
+        event: 'prediction_submitted',
+        tab: 'predict' as Tab,
+        innings: activeInnings,
+        over: targetOver,
+        bucket,
+      });
       setFeedback({
         type: 'success',
         text: `Locked "${bucket}" for Innings ${activeInnings}, Over ${targetOver}!`,
