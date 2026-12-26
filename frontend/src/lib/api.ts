@@ -47,6 +47,20 @@ export class ApiError extends Error {
   }
 }
 
+const REQUEST_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_API_TIMEOUT_MS) || 10_000;
+
+function withTimeout(promise: Promise<Response>): Promise<Response> {
+  return Promise.race([
+    promise,
+    new Promise<Response>((_, reject) =>
+      setTimeout(
+        () => reject(new ApiError(504, 'Request timed out', 'timeout')),
+        REQUEST_TIMEOUT_MS,
+      ),
+    ),
+  ]);
+}
+
 async function requestJson<T>(
   path: string,
   options: RequestInit = {},
@@ -71,10 +85,13 @@ async function requestJson<T>(
 
   for (const [index, baseUrl] of urlsToTry.entries()) {
     try {
-      const response = await fetch(`${baseUrl}${path}`, {
-        ...options,
-        headers,
-      });
+      const response = await withTimeout(
+        fetch(`${baseUrl}${path}`, {
+          ...options,
+          headers,
+          signal: null,
+        }),
+      );
 
       const rawBody = await response.text();
       let payload: Record<string, unknown> = {};

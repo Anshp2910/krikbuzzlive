@@ -10,6 +10,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { ApiError, sendChatMessage } from '@/lib/api';
+import { trackEvent, type Tab } from '@/lib/analytics';
 import { AuthState, ChatMessage } from '@/types/match';
 
 interface ChatTabProps {
@@ -37,7 +38,13 @@ export function ChatTab({
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (!bottomRef.current) return;
+    const atBottom =
+      bottomRef.current.getBoundingClientRect().top <=
+      window.innerHeight - 60;
+    bottomRef.current.scrollIntoView(
+      { behavior: atBottom ? 'auto' : 'smooth', block: 'end' },
+    );
   }, [messages.length]);
 
   useEffect(() => {
@@ -62,6 +69,7 @@ export function ChatTab({
     try {
       const { message } = await sendChatMessage(matchId, auth.token, trimmed);
       onMessageSent(message);
+      trackEvent({ event: 'chat_sent', tab: 'chat' as Tab });
       setText('');
     } catch (err) {
       if (err instanceof ApiError) {

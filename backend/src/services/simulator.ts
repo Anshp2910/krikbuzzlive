@@ -607,6 +607,18 @@ export class BallSimulator {
       } else if (error instanceof MatchNotFoundError) {
         console.warn(`[simulator] ${error.message}; waiting for seed.`);
       } else {
+        const isTransientError =
+          error instanceof Error &&
+          (error.message.includes('WriteConflict') ||
+            error.message.includes('TransientTransactionError'));
+
+        if (isTransientError) {
+          console.warn(
+            '[simulator] transient error on tick (will retry):',
+            error.message,
+          );
+          return null;
+        }
         console.error('[simulator] tick failed:', error);
       }
       return null;

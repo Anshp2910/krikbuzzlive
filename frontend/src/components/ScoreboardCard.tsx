@@ -298,17 +298,37 @@ export function ScoreboardCard({
         )}
 
         {/* Main Scoreboard Card */}
-        {isLoading && !scoreboard ? (
+        {!isLoading && !match && !scoreboard ? (
           <div
-            className="mt-3 rounded-2xl border border-slate-800/90 bg-slate-900/50 p-4"
+            className="mt-3 rounded-2xl border border-dashed border-line/60 bg-bg-deep/40 p-6 text-center"
+            aria-label="No match data available"
+          >
+            <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent/15 text-accent-light shadow-md">
+              <Shield className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h3 className="text-lg font-bold text-text-primary mb-1">
+              No match data available
+            </h3>
+            <p className="text-sm text-text-dim/80 max-w-xs mx-auto">
+              A live match is not currently available. Check back later or refresh the page.
+            </p>
+          </div>
+        ) : isLoading && !scoreboard ? (
+          <div
+            className="mt-3 rounded-2xl border border-line/60 bg-bg-deep/30 p-4"
             aria-label="Loading scoreboard"
           >
-            <div className="skeleton h-4 w-[55%]" />
-            <div className="mt-3 flex items-end justify-between">
-              <div className="skeleton h-10 w-32 rounded-lg" />
-              <div className="skeleton h-5 w-28 rounded-lg" />
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <div className="skeleton-shimmer h-4 w-32 rounded" />
+                <div className="skeleton-shimmer h-5 w-16 rounded-full" />
+              </div>
+              <div className="flex items-end justify-between">
+                <div className="skeleton-shimmer h-12 w-48 rounded" />
+                <div className="skeleton-shimmer h-5 w-20 rounded" />
+              </div>
+              <div className="skeleton-shimmer h-6 w-full max-w-md rounded" />
             </div>
-            <div className="mt-4 skeleton h-8 w-full rounded-lg" />
           </div>
         ) : (
           <div
@@ -331,7 +351,7 @@ export function ScoreboardCard({
               </span>
             </div>
 
-                          <div className="mt-2 flex items-baseline justify-between gap-4">
+            <div className="mt-2 flex items-baseline justify-between gap-4">
               <div className="flex items-baseline gap-3 tabular-nums-strict">
                 <span className={`text-[clamp(2rem,8vw,4.25rem)] font-extrabold tracking-tight text-text-primary ${pulseRun ? 'animate-score-pop' : ''}`}>
                   {activeStats?.runs ?? 0}
